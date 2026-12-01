@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نبرد تانک‌ها</title>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Reem+Kufi:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dfe8f5;--ink:#14213d;--panel:#f4f7fc;--line:#b9c7dc;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1224;--ink:#eef2fb;--panel:#16213d;--line:#2b3a5e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1224;--ink:#eef2fb;--panel:#16213d;--line:#2b3a5e;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Vazirmatn",Tahoma,sans-serif;overflow:hidden}
+#app{height:100%;max-width:480px;margin:auto;display:flex;flex-direction:column;gap:8px;padding:8px}
+.hud{display:flex;justify-content:space-between;font-weight:700;padding:0 6px}
+#map{display:flex;gap:8px;align-items:center}
+#rkb{flex:none;font-family:Lalezar,sans-serif;font-size:1.05rem;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:6px 10px;text-align:center;line-height:1.2}
+#nodes{position:relative;direction:ltr;display:flex;gap:8px;overflow-x:auto;padding:6px 4px;flex:1;scrollbar-width:none}
+.nd{flex:none;width:54px;height:54px;border-radius:50%;font-size:1.5rem;background:#8794ad;color:#fff;padding:0;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.nd.dn{background:#2f9e44}.nd.on{background:linear-gradient(#ffd23f,#ff8c1a);color:#4a1d00;outline:3px solid var(--ink)}
+.nd:disabled{opacity:.55;cursor:default;font-size:1.2rem}.nd[data-n="20"]:not(:disabled){background:#b22a2a}
+.stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;border-radius:22px;overflow:hidden;background:#111;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+.title{position:absolute;top:4%;left:0;right:0;text-align:center;pointer-events:none;font-family:Lalezar,Vazirmatn,sans-serif;font-size:clamp(3rem,17vw,5rem);line-height:.95;background:linear-gradient(#fff6b0,#ffb21a 55%,#ff4d1f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #7a1f0a) drop-shadow(0 9px 12px rgba(0,0,0,.55))}
+.res{position:absolute;top:36%;left:10px;right:10px;text-align:center;font-family:Lalezar,sans-serif;font-size:1.5rem;line-height:1.6;color:#fff;text-shadow:0 3px 8px #000}
+.bar{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:10px}
+button{font-family:Lalezar,Vazirmatn,sans-serif;border:0;color:#fff;cursor:pointer;border-radius:16px;box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .08s}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#go{flex:2;font-size:2.3rem;padding:10px 0;background:linear-gradient(#ffd23f,#ff8c1a);color:#4a1d00}
+#shop{flex:1.1;font-size:1.5rem;background:linear-gradient(#7a5cff,#4b2fd1)}
+#gear{flex:.45;font-size:1.6rem;background:linear-gradient(#5b6b8c,#364360)}
+.play{position:relative;padding:0!important;max-width:none!important;gap:0!important}
+.play #map{display:none}
+.play .hud span:first-child{display:none}
+.play .hud{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:0;right:0;z-index:4;color:#fff;text-shadow:0 2px 6px #000;padding:0 16px;padding-right:162px}
+.play .stage{position:fixed;inset:0;z-index:3;border-radius:0}
+#pb,#cm,#vm{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));z-index:5;width:44px;height:44px;border-radius:50%;font-size:1.2rem;background:rgba(20,25,40,.65);box-shadow:none;padding:0}
+#pb{right:12px}#cm{right:62px}#vm{right:112px}
+#ctl{position:fixed;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:4;pointer-events:none;direction:ltr;height:100px}
+.cb{position:absolute;bottom:0;width:86px;height:86px;border-radius:50%;font-size:2rem;background:rgba(20,25,40,.55);pointer-events:auto;touch-action:none;box-shadow:none}
+#bl{left:20px}#br{left:118px}
+[data-m=joy] .cb{display:none}
+#jb{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);z-index:4;pointer-events:none;display:flex;align-items:center;justify-content:center}
+#jk{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85);display:block}
+#pz{position:fixed;z-index:4;pointer-events:none;font-family:Lalezar,Vazirmatn,sans-serif;font-size:clamp(2.2rem,11vw,3.8rem);line-height:1.1;text-align:center;white-space:nowrap;text-shadow:0 3px 0 #000,0 0 16px rgba(0,0,0,.75)}
+.pm{position:fixed;inset:0;z-index:6;background:rgba(5,10,20,.7);display:flex;align-items:center;justify-content:center}
+.pc{display:flex;flex-direction:column;gap:14px;width:min(80vw,320px);text-align:center}.pc h2{margin:0;font-family:Lalezar,sans-serif;font-size:2.6rem;color:#fff;font-weight:400}.pc button{font-size:1.8rem;padding:12px 0}
+#pr{background:#2f9e44}#ps{background:#4b2fd1}#px{background:#d63a2f}
+#splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;background:radial-gradient(circle at 50% 35%,#3a2a7a 0,#150f33 50%,#05030f 100%);animation:spIn .5s ease-out both}
+#splash[hidden]{display:none}
+#splash .s1{font-family:"Aref Ruqaa","Reem Kufi",Lalezar,serif;font-size:clamp(1.8rem,8vw,2.6rem);color:#cdbfff;text-shadow:0 0 14px #7a5cff;animation:spUp 1s ease-out both}
+#splash .s2{font-family:"Aref Ruqaa","Reem Kufi",Lalezar,serif;font-weight:700;font-size:clamp(3.4rem,21vw,6.2rem);line-height:1.3;padding:0 10px;background:linear-gradient(#fff6b0,#ffc83d 50%,#e8801a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(0,0,0,.6)) drop-shadow(0 0 22px rgba(255,200,60,.7));animation:spUp 1.2s .35s ease-out both,spGlow 1.6s 1.2s ease-in-out infinite alternate}
+#splash .s3{font-size:2rem;letter-spacing:10px;animation:spUp 1.2s .8s ease-out both}
+#splash .sb{width:min(70vw,260px);height:6px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:12px}
+#splash .sb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#ff7a1a);animation:spBar 3s linear forwards}
+@keyframes spIn{from{opacity:0}to{opacity:1}}
+@keyframes spUp{from{opacity:0;transform:translateY(24px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes spGlow{from{filter:drop-shadow(0 4px 0 rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(255,200,60,.4))}to{filter:drop-shadow(0 4px 0 rgba(0,0,0,.6)) drop-shadow(0 0 34px rgba(255,200,60,.95))}}
+@keyframes spBar{to{width:100%}}
+#brief{position:fixed;inset:0;z-index:8;background:rgba(4,8,16,.94);display:flex;flex-direction:column;justify-content:center;padding:24px;max-width:480px;margin:auto}
+#bt{white-space:pre-wrap;line-height:2.1;font-size:1.1rem;color:#fff;min-height:40%}
+#bn{font-family:Lalezar,sans-serif;font-size:clamp(2.4rem,12vw,3.6rem);line-height:1.2;text-align:center;margin:14px 0;background:linear-gradient(#fff6b0,#ffb21a 55%,#ff4d1f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #7a1f0a);animation:bi .9s ease-out}
+@keyframes bi{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+#bg{font-size:1.9rem;padding:12px 0;background:#2f9e44}
+#xh{position:fixed;left:50%;top:44%;width:140px;height:140px;margin:-70px 0 0 -70px;z-index:3;pointer-events:none;border-radius:50%;border:2px solid rgba(120,255,160,.7);box-shadow:0 0 14px rgba(120,255,160,.4)}
+#xh::before,#xh::after{content:"";position:absolute;background:rgba(120,255,160,.75)}#xh::before{left:50%;top:-14px;bottom:-14px;width:2px}#xh::after{top:50%;left:-14px;right:-14px;height:2px}
+#bb{position:fixed;top:calc(54px + env(safe-area-inset-top,0px));left:12%;right:12%;height:12px;border-radius:6px;background:rgba(0,0,0,.55);z-index:4}#bb i{display:block;height:100%;border-radius:6px;background:#ff4d4d;width:100%}
+#fb{position:fixed;right:18px;bottom:calc(30px + env(safe-area-inset-bottom,0px));z-index:4;width:104px;height:104px;border-radius:50%;font-size:1.7rem;background:radial-gradient(#ff6a4a,#c0261a);touch-action:none;box-shadow:0 5px 0 rgba(0,0,0,.4),0 0 24px rgba(255,80,50,.5)}#fb:active{transform:scale(.94)}
+#aim{position:fixed;right:0;top:22%;bottom:170px;width:46%;z-index:4;touch-action:none}
+#nv{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,18,0,.8) 100%),repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px);animation:fl .12s infinite alternate}
+#nv.t{background:radial-gradient(ellipse at center,transparent 50%,rgba(20,0,40,.75) 100%),repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+@keyframes fl{from{opacity:.9}to{opacity:1}}
+.nvf{filter:grayscale(1) sepia(1) hue-rotate(58deg) saturate(5) brightness(1.7) contrast(1.15)}
+#vl{position:fixed;top:calc(62px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;z-index:4;font-family:Lalezar,sans-serif;font-size:1.1rem;color:#9dffb0;text-shadow:0 0 8px #000;pointer-events:none}
+#il,#ir{position:fixed;top:25%;bottom:25%;width:56px;z-index:4;pointer-events:none;opacity:0;transition:opacity .12s;background:linear-gradient(to right,rgba(255,40,40,.75),transparent)}#il{left:0}#ir{right:0;transform:scaleX(-1)}
+#pv{width:150px;height:150px;border-radius:50%;background:radial-gradient(#2c3a63,#0d1428);border:3px solid #7fd3ff;box-shadow:0 0 24px rgba(127,211,255,.5)}
+.pvw{display:flex;flex-direction:column;align-items:center}#pvn{font-size:.78rem;margin-top:4px;text-align:center;max-width:190px}
+.shc{flex:1;min-height:0;display:flex;flex-direction:column}#shopc .grid{flex:1}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;flex:none}.chip{flex:none;background:var(--panel);color:var(--ink);padding:5px 12px;font-size:.95rem;box-shadow:0 3px 0 var(--line)}.chip.on{background:#4b2fd1;color:#fff}
+.tab{font-size:.95rem!important}.st{font-size:.75rem;opacity:.75}
+#cmp{flex:1.3;font-size:1.25rem;background:linear-gradient(#ff6b6b,#c0261a)}#go{font-size:2rem!important}
+#bm2{position:fixed;right:132px;bottom:calc(46px + env(safe-area-inset-bottom,0px));z-index:4;width:72px;height:72px;border-radius:50%;font-size:1.8rem;background:radial-gradient(#ffd23f,#e8801a);touch-action:none}
+#fl{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}
+.pvp .hud{display:none}
+.cmm{flex:1;display:flex;flex-direction:column;justify-content:center;overflow:auto}.mbtn{display:block;width:100%;margin:8px 0;padding:16px;font-size:1.25rem;background:#4b2fd1}.go2{margin-top:10px;padding:14px;font-size:1.6rem;background:#2f9e44;width:100%;flex:none}
+.cz{position:fixed;height:92px;display:flex;gap:6px;padding:6px;z-index:4;pointer-events:none}.cz>*{pointer-events:auto}
+.cmz{flex:1;border-radius:18px;background:color-mix(in srgb,var(--c) 35%,transparent);border:3px solid var(--c);touch-action:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.3rem}
+.cfb,.cbm{width:56px;border-radius:18px;font-size:1.4rem;background:var(--c);touch-action:none}
+#cdn{position:fixed;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;font-family:Lalezar,sans-serif;font-size:9rem;color:#fff;text-shadow:0 6px 0 #000,0 0 30px #000;pointer-events:none}
+#cmw{position:fixed;inset:0;z-index:7;background:rgba(0,0,0,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}#cmw h2{font-family:Lalezar,sans-serif;font-size:2.4rem;color:#fff;margin:0}#cmw button{font-size:1.6rem;padding:12px 30px;background:#2f9e44}
+.tab{font-size:.85rem!important}
+/* ===== ظاهر فانتزی ===== */
+.zl{position:fixed;height:3px;width:0;background:linear-gradient(90deg,transparent,#4dc3ff,#fff,#4dc3ff,transparent);box-shadow:0 0 14px #4dc3ff,0 0 28px #1e90ff;z-index:99;pointer-events:none;transform:translate(-50%,-50%);animation:zl .42s ease-out forwards}
+@keyframes zl{0%{width:0;opacity:1}55%{width:190px;opacity:1}100%{width:270px;opacity:0}}
+button{border:2px solid rgba(255,226,150,.8)!important;text-shadow:0 2px 0 rgba(0,0,0,.5);letter-spacing:.3px;background-blend-mode:overlay}
+button:not(:disabled):hover{filter:brightness(1.15)}
+.shopv,#cmv{background:radial-gradient(circle at 50% -10%,#3a2a7a 0,#150f33 45%,#0a0818 100%)!important;color:#f6ecd0}
+.shopv .cd{background:linear-gradient(165deg,rgba(255,236,170,.16),rgba(255,255,255,.03) 40%),#1b1540;border:2px solid #d4a73a;box-shadow:inset 0 0 0 2px rgba(0,0,0,.45),0 6px 16px rgba(0,0,0,.45),0 0 14px rgba(212,167,58,.25);color:#f6ecd0;position:relative;overflow:hidden}
+.shopv .cd::after{content:"";position:absolute;top:-60%;left:-40%;width:30%;height:220%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);transform:rotate(18deg);animation:shn 4.5s infinite;pointer-events:none;z-index:0}
+@keyframes shn{0%,70%{left:-40%}100%{left:140%}}
+.shopv .cd>*{position:relative;z-index:1}
+.shopv .cd.on{border-color:#7cff9a;box-shadow:inset 0 0 0 2px rgba(0,0,0,.45),0 0 20px rgba(124,255,154,.55)}
+.shopv .cd b,.sh .coins{background:linear-gradient(#fff3b0,#ffc83d 55%,#d98a12);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.6))}
+.shopv .tab,.shopv .chip,.shopv .opt{background:linear-gradient(#3b2f78,#241b4f)!important;color:#ffe9b0!important}.shopv .tab.on,.shopv .chip.on,.shopv .opt.on{background:linear-gradient(#ffd23f,#e8801a)!important;color:#3a1a00!important}
+#pv{border-color:#ffd23f!important;box-shadow:0 0 26px rgba(255,210,63,.55),inset 0 0 20px rgba(77,195,255,.35)!important}
+.st{color:#cdbfff}.pips{text-shadow:0 0 8px #ffc83d}
+.hpb{position:absolute;top:-6px;left:10px;right:10px;height:8px;border-radius:4px;background:rgba(0,0,0,.6);border:1px solid var(--c);overflow:hidden}.hpb i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--c),#fff)}
+.cz{position:fixed!important}.cmz.bot{opacity:.8}.pvp #pb{top:50%;right:6px;transform:translateY(-50%)}
+#cmw .sc{font-family:Lalezar,sans-serif;font-size:1.5rem;color:#fff;text-shadow:0 2px 6px #000}
+.row2{display:flex;gap:8px}
+.shopv .go2.bt{flex:.6;background:linear-gradient(#6b5bd6,#3b2f9a)}
+#setv,#crv{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}#setv>*,#crv>*{flex:none}
+.shopv{position:fixed;inset:0;background:var(--bg);z-index:5;display:flex;flex-direction:column;max-width:480px;margin:auto;padding:10px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sh button{background:#4b5b82;padding:8px 18px;font-size:1.2rem}
+.coins{font-family:Lalezar,sans-serif;font-size:1.7rem;color:#e8a100}
+.tabs{display:flex;gap:8px;margin-bottom:10px}
+.tab{flex:1;background:var(--panel);color:var(--ink);font-size:1.3rem;padding:8px 0;box-shadow:0 3px 0 var(--line)}
+.tab.on{background:#4b2fd1;color:#fff}
+.grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start;grid-auto-rows:max-content}
+.cd{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:12px 8px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.cd.on{border-color:#2f9e44}
+.ic{font-size:2.2rem}.cd b{font-family:Lalezar,sans-serif;font-size:1.25rem;font-weight:400}
+.pips{letter-spacing:3px;color:#e8a100}
+.sw{width:64px;height:64px;border-radius:50%;box-shadow:inset 0 -6px 10px rgba(0,0,0,.3),0 3px 6px rgba(0,0,0,.3)}
+.buy{background:#2f9e44;font-size:1.1rem;padding:6px 14px;min-width:96px}
+.buy:disabled{background:#8794ad;box-shadow:none;cursor:default}
+.sr{margin-bottom:16px}.sr b{font-family:Lalezar,sans-serif;font-size:1.3rem;font-weight:400;display:block;margin-bottom:8px}.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opt{flex:1;min-width:64px;background:var(--panel);color:var(--ink);box-shadow:0 3px 0 var(--line);font-size:1.05rem;padding:9px 6px}.opt.on{background:#4b2fd1;color:#fff}
+
+/* ===== v3: layout, shop redesign, gems, landscape ===== */
+#usr{position:fixed;bottom:calc(78px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);white-space:nowrap;z-index:3;background:rgba(10,8,24,.72);border:1px solid #d4a73a;color:#ffe9b0;border-radius:14px;padding:4px 10px;font-size:.74rem;line-height:1.35;direction:ltr;text-align:left;pointer-events:none;font-family:Vazirmatn,sans-serif}
+.play #usr{display:none}
+#toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:88vw;background:#241b4f;color:#ffe9b0;border:2px solid #ffd23f;border-radius:16px;padding:10px 16px;z-index:60;font-size:.95rem;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#toast[hidden]{display:none}
+.bal{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.bal span{background:rgba(0,0,0,.35);border:1px solid #d4a73a;border-radius:14px;padding:3px 10px;font-family:Lalezar,sans-serif;font-size:1.05rem;color:#ffe9b0;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow-y:auto;flex:1;min-height:0;align-content:start;padding:2px 2px 14px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px;border-radius:20px;background:linear-gradient(165deg,rgba(255,236,170,.18),rgba(255,255,255,.03) 40%),#1b1540;border:2px solid #d4a73a;color:#ffe9b0;font-size:1.15rem;box-shadow:inset 0 0 0 2px rgba(0,0,0,.45),0 6px 14px rgba(0,0,0,.4)}
+.tile .ti{font-size:2.3rem;line-height:1.1}.tile small{font-family:Vazirmatn,sans-serif;opacity:.8;font-size:.75rem}
+.tile.big{grid-column:1/-1;flex-direction:row;justify-content:center;gap:14px;padding:12px}
+.sec{grid-column:1/-1;font-family:Lalezar,sans-serif;color:#ffd23f;font-size:1.05rem;margin-top:4px;opacity:.95}
+.vt{font-family:Lalezar,sans-serif;font-size:1.5rem;color:#ffd23f;text-align:center;margin:2px 0 8px}
+.packs{display:flex;flex-direction:column;gap:16px;overflow-y:auto;flex:1;min-height:0;padding:12px 2px 14px}
+.pack{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:linear-gradient(165deg,rgba(255,236,170,.18),rgba(255,255,255,.03) 40%),#1b1540;border:2px solid #d4a73a;color:#ffe9b0;box-shadow:inset 0 0 0 2px rgba(0,0,0,.45),0 6px 14px rgba(0,0,0,.4)}
+.pack.on{border-color:#7cff9a;box-shadow:0 0 18px rgba(124,255,154,.5)}
+.stack{display:flex;align-items:center;flex:none;direction:ltr}.stack svg{width:50px;height:50px;margin-inline-start:-22px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}.stack svg:first-child{margin-inline-start:0}
+.pack .pi{flex:1;text-align:start}.pack .pa{font-family:Lalezar,sans-serif;font-size:1.35rem;color:#ffd23f}.pack .pp{opacity:.9;font-size:.92rem}
+.pack .off{position:absolute;top:-9px;inset-inline-end:14px;background:#e03131;color:#fff;border-radius:10px;padding:2px 10px;font-size:.8rem;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.pack button{padding:8px 16px}
+.form{display:flex;flex-direction:column;gap:12px;overflow-y:auto;flex:1;min-height:0;padding:4px 2px 14px}
+.form input{font:inherit;font-size:1.1rem;padding:12px;border-radius:14px;border:2px solid #d4a73a;background:#120d2e;color:#ffe9b0;direction:ltr;text-align:center;letter-spacing:2px;width:100%;box-sizing:border-box}
+.seg{display:flex;gap:8px}.seg button{flex:1;padding:10px;background:linear-gradient(#3b2f78,#241b4f);color:#ffe9b0}.seg button.on{background:linear-gradient(#ffd23f,#e8801a);color:#3a1a00}
+.note{font-size:.8rem;opacity:.8;text-align:center}
+.pill{direction:ltr;display:inline-block;font-family:monospace;background:#120d2e;border:1px dashed #d4a73a;border-radius:12px;padding:4px 10px;color:#ffd23f;letter-spacing:1px}
+.prof input{font:inherit;padding:8px 10px;border-radius:12px;border:2px solid #d4a73a;background:#120d2e;color:#ffe9b0;direction:ltr;flex:1;min-width:120px}
+#cmv{overflow-y:auto}#cmv>*{flex-shrink:0}#cmv .grid{flex:1 0 180px}
+@media (orientation:landscape){
+ #app{max-width:none;padding:6px 14px}
+ .shopv,#cmv{max-width:none}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+ .tiles{grid-template-columns:repeat(4,1fr)}
+ .packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+}
+@media (orientation:landscape) and (max-height:520px){
+ #pv{width:74px;height:74px;border-width:2px}#pvn{display:none}
+ .sh{margin-bottom:4px}.sh button{padding:6px 14px;font-size:1rem}.coins{font-size:1.2rem}
+ .tabs{margin-bottom:4px}.tabs button,.tab{padding:6px 10px;font-size:.9rem}
+ .go2{padding:8px;font-size:1.1rem;margin-top:4px}
+ .cd{padding:6px 4px;gap:3px}.ic{font-size:1.5rem}.cd b{font-size:1rem}.sw{width:44px;height:44px}
+ .shopv{padding:6px 10px}
+ .cmm{flex-direction:row;gap:8px;align-items:center}.mbtn{margin:0;padding:12px;font-size:1rem}
+ .vt{display:none}.tile{padding:8px 4px;font-size:1rem}.tile .ti{font-size:1.7rem}
+ #splash .s2{font-size:3rem}#splash .s1{font-size:1.5rem}
+ #brief{padding:10px 24px}
+ .sr{margin-bottom:8px}
+ #cmv .grid{flex:1 0 110px}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#150f33"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"></head>
+<body>
+<div id="app">
+<div class="hud"><span>🪙 <b id="hc">۰</b></span><span>⭐ <b id="hs">۰</b></span><span>مرحله <b id="hw">۱</b></span><span>❤️ <b id="hl">۳</b></span></div>
+<div id="map"><div id="rkb"></div><div id="nodes"></div></div>
+<div class="stage" id="stage"><canvas id="cv"></canvas><div class="title" id="title">نبرد<br>تانک‌ها</div><div class="res" id="res" hidden></div></div>
+<div class="bar" id="bar"><div class="row"><button id="shop">🛒 فروشگاه</button><button id="gear">⚙️</button><button id="cmp">⚔️ رقابت</button><button id="go">شروع</button></div></div>
+</div>
+<div class="shopv" id="shopv" hidden><div class="sh"><button id="back">بازگشت</button><div class="pvw" id="pvw"><canvas id="pv"></canvas><small id="pvn"></small></div><span class="bal" id="shc"></span></div><div class="shc" id="shopc"></div></div><div class="shopv" id="setv" hidden></div>
+<div class="shopv" id="cmv" hidden></div><div class="shopv" id="crv" hidden></div><div id="cmc" hidden></div><div id="cdn" hidden></div><div id="cmw" hidden></div><div id="fl"></div><div id="usr"></div><div id="toast" hidden></div><button id="bm2" hidden>💣</button>
+<div class="pm" id="pmenu" hidden><div class="pc"><h2>توقف</h2><button id="pr">ادامه بازی</button><button id="ps">تنظیمات</button><button id="px">خروج</button></div></div>
+<div id="ctl" hidden data-m="drag"><button class="cb" id="bl">◀</button><button class="cb" id="br">▶</button></div>
+<div id="jb" hidden><i id="jk"></i></div><div id="pz" hidden></div>
+<div id="splash" hidden><div class="s1">سازندهٔ بازی</div><div class="s2">یاسین جوکار</div><div class="s3">✨ 🎮 ✨</div><div class="sb"><i></i></div></div>
+<div id="brief" hidden><div id="bt"></div><div id="bn" hidden></div><button id="bg" hidden>بزن بریم!</button></div>
+<div id="nv" hidden></div><div id="vl" hidden></div><div id="il"></div><div id="ir"></div><div id="aim" hidden></div><button id="fb" hidden>شلیک</button><div id="xh" hidden></div><div id="bb" hidden><i></i></div><button id="pb" hidden>⏸️</button><button id="vm" hidden>👁️</button><button id="cm" hidden>📷</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),fa=n=>{let l="fa";try{l=S.set.lang||"fa"}catch(e){}return Number(n).toLocaleString(l=="en"?"en-US":l=="ar"?"ar-EG":"fa-IR")};
+const W=360,cv=$("cv");let H=520,k=1,shk=0;
+const ENM=[
+["سرباز پیاده",1,.55,"line",150,"s",0,22,30,"ریز و پرشمارند و با تفنگ از دور شلیک می‌کنند.","فقط یک گلوله لازم دارند و کند حرکت می‌کنند."],
+["موتورسوار",1,2.2,"zig",0,"",0,26,40,"بسیار سریع‌اند و موج‌دار می‌آیند تا به تو بکوبند.","بدنه‌شان نازک است و تیر نمی‌زنند؛ فقط جا خالی بده."],
+["جیپ مسلح",2,1.2,"line",90,"b",0,34,44,"تیربار دوتایی دارد و تند جلو می‌آید.","زره ندارد؛ دو گلوله کافی است."],
+["نفربر زرهی",4,.7,"line",110,"b",0,38,46,"زره ضخیم دارد و پشت‌سرهم آتش می‌ریزد.","کند است؛ ایستاده بزنش."],
+["توپ خودکششی",3,.5,"hover",170,"h",0,40,46,"گلوله‌های بسیار قدرتمند و درشت از دوردست می‌زند.","جایش ثابت است و گلوله‌هایش کند؛ دور بزن."],
+["تانک سبک",4,.9,"zig",110,"s",0,34,40,"چابک است و شلیک پیاپی دارد.","زره‌اش متوسط است و بعد از شلیک غافل می‌شود."],
+["پهپاد انتحاری",1,2.8,"rush",0,"",1,26,26,"تندرو و شتاب‌گیر است و خودش را به تو می‌کوبد.","بدنه‌اش شکننده است؛ زود بزنش."],
+["پهپاد بمب‌افکن",3,.6,"hover",120,"d",1,40,30,"از بالا سه بمب پخش‌شونده می‌اندازد.","آهسته است و جانش کم؛ زیر بمب‌ها نایست."],
+["بالگرد جنگی",5,.7,"hover",80,"b",1,44,40,"موشک‌های دوتایی پیاپی می‌زند و بالای سرت می‌چرخد.","بدنه‌اش بزرگ است؛ هدف راحتی است."],
+["جنگندهٔ شکاری",3,3,"line",70,"b",1,40,46,"تندروترین دشمن تا اینجاست و دوتیره شلیک می‌کند.","مسیرش مستقیم است؛ پیش‌بینی‌اش کن."],
+["تانک سنگین",14,.5,"line",130,"h",0,50,56,"زره بسیار ضخیم و گلوله‌های درشت دارد.","خیلی کند است؛ با پیچ‌وتاب بزنش."],
+["موشک‌انداز",5,.8,"hover",90,"a",0,40,44,"موشک‌هایش مستقیم به سمت تو نشانه می‌گیرد.","بین دو شلیک مکث می‌کند؛ همان لحظه حرکت کن."],
+["ضدهوایی چندلول",6,.9,"zig",70,"t",0,40,44,"سه‌تیره شلیک می‌کند و میدان را می‌پوشاند.","شلیک‌هایش پراکنده است؛ از میانشان رد شو."],
+["تانک شبح",7,1,"zig",85,"a",0,36,42,"ناپدید می‌شود و گلوله‌های نشانه‌گیر دارد.","وقتی دیده می‌شود آسیب‌پذیر است؛ صبر کن."],
+["روبات جنگی",20,.6,"line",75,"a",0,48,60,"غول انسان‌نما با جان فراوان و شلیک نشانه‌گیر.","کند و درشت است؛ دورش بزن."],
+["عنکبوت مکانیکی",8,2.2,"zig",90,"t",0,44,44,"با هشت پا تند و موج‌دار می‌خزد.","سرعتش را که بخوانی، آسان می‌افتد."],
+["بمب‌افکن سنگین",16,.5,"hover",60,"d",1,70,50,"نوار بمب‌های پخش‌شونده روی تو می‌ریزد.","هیکل عظیمش هدف بزرگی است."],
+["قلعهٔ سیار",40,.35,"line",55,"t",0,70,64,"جان بی‌شمار و آتش سه‌تیرهٔ بی‌وقفه.","بسیار کند است؛ جا خالی بده و بزن."],
+["تانک‌شکار",12,1.3,"hover",100,"a",0,48,50,"گلوله‌های فوق‌سریع و نشانه‌گیر دارد.","بعد از هر شلیک ایستاده است؛ وقتش را بگیر."],
+["افعی آهنین",6,1.8,"zig",80,"t",0,40,40,"مار مکانیکی تیز و سریع که زهر سه‌تیره می‌ریزد.","بدنهٔ بلندش شکننده و هدف راحتی است."]];
+const BOSS=["ضحاک آهنین",90,0,"boss",55,"B",0,140,80,"غول پولادین با سه توپ و دو مار آتشین؛ فرمانروای زمین و آسمان.","حرکت افقی و تکراری‌اش؛ جا خالی بده و بزن."];
+const NM=["یورش پیاده‌ها","غرش موتورسواران","کاروان آتش","دژ زره‌پوش","رعد توپخانه","تیغ فولاد","زنبورهای انتحاری","باران بمب","شب بالگردها","شکارچیان آسمان","هیولای پولادین","موشک‌باران","دیوار ضدهوایی","شبح خاموش","غول آهنین","عنکبوت مرگ","ابر بمب‌افکن‌ها","قلعهٔ سیار","صاعقهٔ تانک‌شکار","ضحاک آهنین"];
+const RK=["سرباز","سرجوخه","گروهبان","استوار","ستوان","سروان","سرگرد","سرهنگ","سرتیپ","سرلشکر","ارتشبد"];
+const UPG=[{k:"life",n:"جان",i:"❤️",max:5,base:60},{k:"pow",n:"قدرت",i:"💥",max:5,base:80},{k:"arm",n:"استقامت",i:"🛡️",max:5,base:70},{k:"rate",n:"سرعت شلیک",i:"⚡",max:5,base:60},{k:"multi",n:"چند گلوله",i:"🔱",max:2,base:250},{k:"coin",n:"سکهٔ بیشتر",i:"🪙",max:5,base:50}];
+const TANKS=[["آبی","#3b8bea","#1d4f9c",0],["سبز ارتشی","#79b043","#42691f",100],["قرمز","#e5533d","#932b1c",150],["بنفش","#9b5de5","#5a2d99",200],["مشکی","#5b6472","#111827",300],["طلایی","#f7d154","#b3881a",400]];
+const TERR=[["چمن","#86b857","#4f7a2c",0,"#2e5a16"],["صحرا","#ecd08a","#b78d44",120,"#7a5a22"],["برف","#f2f8fc","#aac4d8",150,"#7aa0bf"],["شب","#2e4068","#141c33",200,"#5a7bd1"],["آتشفشان","#7a4430","#2b1410",300,"#ff6a2b"]];
+const ex=(a,r)=>{a.r=r;return a};
+TANKS.push(ex(["پلنگ سیاه","#3a3a3a","#050505",500],2),ex(["شبح آبی","#7fd3ff","#2a6fa8",600],4),ex(["اژدهای سرخ","#ff5a3c","#7a0f0f",700],6),ex(["تاج‌دار طلایی","#ffe27a","#c98a0b",800],8),ex(["افسانه‌ای","#ff7bd5","#5a2dd1",1000],10));
+TERR.push(ex(["کویر طلایی","#f7d98a","#d29a2e",500,"#8a5a12"],4),ex(["جنگل مه‌آلود","#5f8f73","#1f3b34",700,"#cfe8dc"],8),ex(["فضا","#1a1040","#05030f",1000,"#a58bff"],10));
+const SKY=["#a8d8ff","#f3dca8","#dcecf8","#0a1128","#3a160c","#f7e0a0","#9fb8aa","#05030f"];
+const def={coins:0,gems:0,user:null,cleared:0,up:{life:0,pow:0,arm:0,rate:0,multi:0,coin:0},tank:0,terr:0,ownT:[0],ownR:[0],veh:0,ownV:[0],wp:0,ownW:[0],wlv:{},cls:0,ownC:[0],bomb:0,ownB:[0],creator:true,thm:-1,ownH:[],cur:{},ch:-1,ownCh:[],set:{lang:"fa",music:2,sfx:2,gfx:1,ctl:"drag",cam:0,vis:0}};
+const CODE_RE=/^TW-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
+function rnd(n){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";const a=new Uint32Array(n);try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<n;i++)a[i]=Math.random()*4e9}let r="";for(let i=0;i<n;i++)r+=A[a[i]%A.length];return r}
+function mkUser(u){u=u||{};return{name:u.name||"Player"+Math.floor(1000+Math.random()*9000),code:u.code&&CODE_RE.test(u.code)?u.code:"TW-"+rnd(4)+"-"+rnd(4),secret:u.secret||rnd(24)}}
+let S=def;try{const p=JSON.parse(localStorage.getItem("tw"));if(p)S={...def,...p,up:{...def.up,...p.up},set:{...def.set,...p.set}};if(!S.set.pv2){S.set.gfx=Math.min(S.set.gfx,1);S.set.pv2=1}}catch(e){}
+S.user=mkUser(S.user);if(!S.set.th2){S.thm=-1;S.ownH=[];S.set.th2=1}if(typeof S.gems!=="number")S.gems=0;
+const save=()=>{try{localStorage.setItem("tw",JSON.stringify(S))}catch(e){}};
+let INF=S.creator!==false;const rk=()=>Math.min(10,S.cleared>>1);
+function stageD(n){return{hp:1+.1*(n-1),sp:1+.035*(n-1),sh:Math.max(55,160-4*n),bs:3.6+.08*n,rate:Math.max(26,70-2*n),c:1+Math.floor(n/7)}}
+let stage=1,D=stageD(1),demo=true,me,bul,en,eb,fx,score,lives,wave,t=0,spawnT,fireT,earned,keys={},tx=null,gap=0,wt=null,toSpawn=0,bTimer=null;
+
+
+const GT=[{dpr:1,fx:6,decor:10,glow:0,sh:0},{dpr:1.25,fx:12,decor:24,glow:1,sh:0},{dpr:2,fx:20,decor:40,glow:1,sh:1024}],GQ=()=>GT[S.set.gfx];
+const VOL=[0,.25,.5,1];let AC,mg,sg,mOn=false,ms=0,NB,jx=0,paused=false,setFrom="menu",jid=null,jcx=0,jcy=0,lastP=-1,lastC=-1,pzA=null;const SL={};
+function applyVol(){if(AC){mg.gain.value=VOL[S.set.music]*.35;sg.gain.value=VOL[S.set.sfx]*.8}}
+function au(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();mg=AC.createGain();sg=AC.createGain();mg.connect(AC.destination);sg.connect(AC.destination);applyVol()}catch(e){}}if(AC&&AC.state=="suspended")AC.resume()}
+function note(f,d,ty,v,t0){const o=AC.createOscillator(),n=AC.createGain();o.type=ty;o.frequency.value=f;n.gain.setValueAtTime(v,t0);n.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(n);n.connect(mg);o.start(t0);o.stop(t0+d)}
+function startMusic(){if(mOn||!AC)return;mOn=true;const B=[110,110,130.8,110,98,98,116.5,98],L=[220,262,330,262,196,247,294,247];setInterval(()=>{if(!S.set.music)return;const i=ms++%8,t0=AC.currentTime;note(B[i],.28,"triangle",.5,t0);if(i%2==0)note(L[(ms>>1)%8]*(ms%32<16?1:1.5),.2,"square",.12,t0)},220)}
+function sw(f1,f2,d,ty,v,t0){const o=AC.createOscillator(),n=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f1,t0);o.frequency.exponentialRampToValueAtTime(Math.max(f2,1),t0+d);n.gain.setValueAtTime(v,t0);n.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(n);n.connect(sg);o.start(t0);o.stop(t0+d)}
+function nz(d,v,t0){if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const s=AC.createBufferSource(),f=AC.createBiquadFilter(),n=AC.createGain();s.buffer=NB;f.type="lowpass";f.frequency.value=900;n.gain.setValueAtTime(v,t0);n.gain.exponentialRampToValueAtTime(.001,t0+d);s.connect(f);f.connect(n);n.connect(sg);s.start(t0);s.stop(t0+d)}
+function sfx(n){try{sfx0(n)}catch(e){}}
+function sfx0(n){if(!AC||!S.set.sfx)return;const T=performance.now();if(SL[n]&&T-SL[n]<70)return;SL[n]=T;const t0=AC.currentTime;
+ if(n=="click")sw(900,500,.06,"square",.25,t0);
+ else if(n=="buy"){sw(660,660,.1,"triangle",.4,t0);sw(990,990,.16,"triangle",.4,t0+.09)}
+ else if(n=="shoot"){sw(160,40,.14,"sine",.7,t0);nz(.08,.25,t0)}
+ else if(n=="eshoot")sw(110,40,.1,"sine",.35,t0);
+ else if(n=="boom"){nz(.35,.7,t0);sw(90,30,.3,"sine",.6,t0)}
+ else if(n=="hurt"){sw(220,60,.25,"sawtooth",.45,t0);nz(.2,.5,t0)}}
+function jstart(e){jid=e.pointerId;jcx=e.clientX;jcy=e.clientY;try{cv.setPointerCapture(e.pointerId)}catch(x){}const b=$("jb");b.style.left=jcx+"px";b.style.top=jcy+"px";$("jk").style.transform="";b.hidden=false}
+function jmove(e){let dx=e.clientX-jcx,dy=e.clientY-jcy;const r=Math.hypot(dx,dy),R=55;if(r>R){dx*=R/r;dy*=R/r}const v=Math.abs(dx)<6?0:dx/R;jx=Math.sign(v)*(.35*Math.abs(v)+.65*v*v);$("jk").style.transform=`translate(${dx}px,${dy}px)`}
+function jend(){jid=null;jx=0;$("jb").hidden=true}
+const PH=["دست‌خوش!","آفرین!","درود به تو!","جنگی کی بودی تو 😍","ایران به تو افتخار می‌کنه، یادت نره!"],PC=["#ffd23f","#ff5d8f","#5ce1e6","#7cff6b","#ff9f1c","#c77dff","#ffffff"];
+function say(t){try{if(!window.speechSynthesis||!S.set.sfx)return;const vs=speechSynthesis.getVoices().filter(v=>/^fa/i.test(v.lang));const v=vs.find(v=>!/dariush|farid|male/i.test(v.name))||vs[0];if(!v)return;const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu,""));u.voice=v;u.lang=v.lang;u.pitch=1.25;u.rate=1;u.volume=VOL[S.set.sfx];speechSynthesis.cancel();speechSynthesis.speak(u)}catch(x){}}
+function praise(){let i,c;do{i=Math.random()*PH.length|0}while(i==lastP);lastP=i;do{c=Math.random()*PC.length|0}while(c==lastC);lastC=c;
+ const el=$("pz"),R=[0,-14,14,-90,90,-28,28,-8][Math.random()*8|0],sp=[[50,24],[50,34],[30,28],[70,28],[50,42]][Math.random()*5|0],n=Math.random()*4|0;
+ el.textContent=PH[i];el.style.color=PC[c];el.style.left=sp[0]+"%";el.style.top=sp[1]+"%";el.hidden=false;
+ const T=(x,y,r,s)=>`translate(-50%,-50%) translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`;
+ const A=[[[T(0,0,R,.2),0],[T(0,0,R,1.25),1,.25],[T(0,0,R,1),1,.75],[T(0,0,R,1.15),0]],[[T(0,-100,R,1),0],[T(0,0,R,1),1,.25],[T(0,0,R,1),1,.75],[T(0,60,R,1),0]],[[T(0,0,R-360,.1),0],[T(0,0,R,1.15),1,.35],[T(0,0,R,1),1,.78],[T(0,0,R+20,.3),0]],[[T(-160,0,R,1),0],[T(0,0,R-6,1),1,.25],[T(0,0,R+6,1),1,.5],[T(0,0,R,1),1,.78],[T(160,0,R,1),0]]][n];
+ if(pzA)pzA.cancel();const a=el.animate(A.map(([tr,o,off])=>({transform:tr,opacity:o,offset:off})),{duration:1900,easing:"ease-out"});pzA=a;a.onfinish=()=>{if(pzA===a)el.hidden=true};
+ sfx("buy");say(PH[i])}
+
+function fit(){const r=$("stage").getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,GQ().dpr);curT=-1;renderer.setPixelRatio(d);renderer.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();if(me)me.y=H-52}
+function hud(){$("hc").textContent=INF?"∞":fa(S.coins);$("hs").textContent=fa(score);$("hw").textContent=fa(stage)+" · "+fa(wave)+"/۵";$("hl").textContent=fa(lives)}
+function reset(){if(en)en.forEach(e=>scene.remove(e.m3));yaw=0;me={x:W/2,y:H-52,w:34,h:40};bul=[];bombs=[];zones=[];rings=[];flash=0;bombT=0;en=[];eb=[];fx=[];score=0;earned=0;lives=3+S.up.life+VEHS[S.veh].hp+CLS[S.cls].hp+Math.round(chb("hp"));wave=1;spawnT=30;fireT=0;gap=0;wt=null;toSpawn=0;hud()}
+const hit=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)/2&&Math.abs(a.y-b.y)<(a.h+b.h)/2;
+function boom(x,y,c){if(!demo)sfx(c=="#ff8a3d"?"boom":"hurt");for(let i=0,n=GQ().fx;i<n;i++){const a=Math.random()*6.28,s=1+Math.random()*3;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:26,c})}}
+function hurt(){if(demo)return;if(Math.random()<(S.up.arm+CLS[S.cls].arm+chb("arm"))*.1){boom(me.x,me.y,"#8fd3ff");return}boom(me.x,me.y,"#ffb347");lives--;hud();if(lives<=0)toMenu("💥 شکست در مرحلهٔ "+fa(stage)+"<br>امتیاز: "+fa(score)+"  🪙 +"+fa(earned))}
+
+function spawn(i){const q=i==20?BOSS:ENM[i],hp=i==20?90:Math.max(1,Math.ceil(q[1]*(1+.06*(stage-1))*(1+.1*(wave-1))));const e={ei:i,pat:q[3],v:q[2],fi:q[4],kind:q[5],air:q[6],w:q[7],h:q[8],x:i==20?W/2:30+Math.random()*(W-60),y:i==20?-70:-30,hp,m:hp,sh:40+Math.random()*80,ph:Math.random()*6,hy:100+Math.random()*80,fl:0};e.m3=build(SH[i],1.5);e.mk=mk("c",0,.35,.7,"#ff3b30",0,i==20?5.2:3.6,0,"g");e.mk.rotation.x=Math.PI;e.mk.userData.keep=1;e.mk.castShadow=false;e.m3.add(e.mk);scene.add(e.m3);tagVis(e.m3,"e");en.push(e)}
+function eshot(e,vx,vy,big,col,dx){eb.push({x:e.x+(dx||0),y:e.y+e.h/2,w:big?12:6,h:big?14:10,vx,vy,big,col})}
+function fire(e){if(!demo)sfx("eshoot");e.fl2=10;for(let i=0;i<4;i++)fx.push({x:e.x+(Math.random()-.5)*10,y:e.y+e.h/2,vx:(Math.random()-.5),vy:1,l:10,c:"#ffe9a0"});const b=D.bs,k=e.kind;
+ if(k=="B")[-45,0,45].forEach((dx,i)=>eshot(e,(i-1)*1.4,b,1,"#ff5a2a",dx));
+ else if(k=="b")[-8,8].forEach(dx=>eshot(e,0,b,0,"#ffb347",dx));
+ else if(k=="t")[-1.4,0,1.4].forEach(vx=>eshot(e,vx,b,0,"#ff7a4a"));
+ else if(k=="d")[-1.3,0,1.3].forEach(vx=>eshot(e,vx,b*.6,1,"#ffd23f"));
+ else if(k=="h")eshot(e,0,b*.75,1,"#ff3b30");
+ else if(k=="a"){const dx=me.x-e.x,dy=me.y-e.y,l=Math.hypot(dx,dy)||1;eshot(e,dx/l*b*1.5,dy/l*b*1.5,0,"#c77dff")}
+ else eshot(e,0,b,0,"#ff7a4a")}
+function startWave(){const boss=stage==20&&wave==5;wt=(boss?19:stage-1)+1;if(boss){spawn(20);toSpawn=4}else toSpawn=4+(stage>>1)+wave;spawnT=30;hud()}
+function waveDone(){wt=null;praise();if(wave>=5){stageWin();return}wave++;gap=130;hud()}
+function stageWin(){snap();const r0=rk();S.cleared=Math.max(S.cleared,stage);const up=rk()>r0;save();const st=stage;toMenu("🏆 پیروزی در مرحلهٔ "+fa(st)+(st==20?"<br>قهرمان نبرد شدی!":"")+(up?"<br>🎖 درجهٔ جدید: "+RK[rk()]+"<br>آیتم ویژهٔ جدید در فروشگاه":""));selStage(Math.min(20,S.cleared+1))}
+function kill(e){scene.remove(e.m3)}
+function update(){
+ t++;
+ if(!demo){const ak=(keys.e||keys.E||keys["."]?1:0)-(keys.q||keys.Q||keys[","]?1:0);yaw=Math.max(-.7,Math.min(.7,yaw+ak*.03))}else yaw*=.9;
+ if(demo){let n=null;for(const e of en)if(e.y>0&&(!n||e.y>n.y))n=e;tx=n?n.x:W/2;if(--spawnT<=0){spawn(stage-1);spawnT=D.rate}}
+ else if(gap>0){if(--gap==0)startWave()}
+ else if(wt){if(toSpawn>0){if(--spawnT<=0){spawn(wt-1);toSpawn--;spawnT=D.rate}}else if(!en.length)waveDone()}
+ const sm=VEHS[S.veh].sp;if(keys.ArrowLeft||keys.a)me.x-=5*sm;if(keys.ArrowRight||keys.d)me.x+=5*sm;
+ me.x+=jx*5.5*sm;if(tx!==null)me.x+=(tx-me.x)*.25;
+ me.x=Math.max(me.w/2,Math.min(W-me.w/2,me.x));
+ if(fireT>0)fireT--;if(fireT<=0&&(demo||fireHeld||keys[" "])){shoot();if(!demo){sfx("shoot");shk=7;jf=1}}
+ if(CLS[S.cls].ally&&!demo&&t%40==0)[-32,32].forEach(x=>bul.push({x:me.x+x,y:me.y-10,w:5,h:10,d:1+S.up.pow*.5,vx:0,vy:-9,wi:0,col:"#7dff9a",pr:0,lv:1,last:null}));
+ beams.forEach(b=>b.l--);while(beams.length&&beams[0].l<=0)beams.shift();if(bombT>0)bombT--;bombs.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.tr--});bombs=bombs.filter(b=>{if(b.tr<=0){explode(b);return false}return true});zones.forEach(z=>{z.l--;en.forEach(e=>{if(Math.hypot(e.x-z.x,e.y-z.y)<z.r)e.hp-=z.d})});zones=zones.filter(z=>z.l>0);rings.forEach(r=>r.l--);rings=rings.filter(r=>r.l>0);if(flash>0)flash-=.04;
+ bul.forEach(b=>{b.y+=b.vy;b.x+=b.vx});bul=bul.filter(b=>b.y>-90&&b.x>-40&&b.x<W+40);
+ en.forEach(e=>{if(e.stun>0){e.stun--;return}const v=e.v*D.sp*(e.slow>0?(e.slow--,.35):1);e.inv=e.ei==13&&t%140>90;
+  if(e.pat=="boss"){if(e.y<150)e.y+=1;else e.x=W/2+Math.sin(t/80)*(W/2-90)}
+  else if(e.pat=="hover"){if(e.y<e.hy)e.y+=v*1.3;else e.x+=Math.sin(t/45+e.ph)*1.3}
+  else{e.y+=e.pat=="rush"?v*(1+e.y/H*1.4):v;if(e.pat=="zig")e.x+=Math.sin(t/18+e.ph)*2.2}
+  e.x=Math.max(20,Math.min(W-20,e.x));
+  if(e.fi&&--e.sh<=0&&e.y>40){fire(e);e.sh=e.fi*(.8+Math.random()*.5)}});
+ eb.forEach(b=>{b.y+=b.vy;b.x+=b.vx});
+ for(const e of en)if(!e.inv)for(const b of bul)if(!b.x0&&b.last!==e&&hit(e,b)){e.hp-=b.d;e.fl=5;b.last=e;if(b.pr>0)b.pr--;else b.x0=1}
+ bul=bul.filter(b=>!b.x0);
+ en=en.filter(e=>{
+  if(e.hp<=0){boom(e.x,e.y,"#ff8a3d");kill(e);score+=e.ei==20?500:10;if(!demo){const gn=Math.round((D.c+S.up.coin+CLS[S.cls].coin)*(e.ei==20?20:1)*(1+chb("coin")));S.coins+=gn;if(S.thm>=0){const ci=THM[S.thm].ci;S.cur[ci]=(S.cur[ci]||0)+gn}}earned+=1;hud();return false}
+  if(e.pat!="boss"&&e.pat!="hover"&&(hit(e,me)||e.y>H+20)){boom(e.x,e.y,"#ff8a3d");kill(e);hurt();return false}
+  return true});
+ eb=eb.filter(b=>{if(hit(b,me)){hurt();return false}return b.y<H+20&&b.y>-100&&b.x>-30&&b.x<W+30});
+ fx.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.l--});fx=fx.filter(p=>p.l>0);
+}
+const cam=new THREE.PerspectiveCamera(62,1,.1,400),scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:"high-performance"});
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const hemi=new THREE.HemisphereLight(0xffffff,0x556655,.9),sun=new THREE.DirectionalLight(0xffffff,1.1);
+Object.assign(sun.shadow.camera,{left:-45,right:45,top:50,bottom:-50,near:1,far:90});sun.shadow.bias=-.0004;
+scene.add(hemi,sun,sun.target,cam);
+{const c=document.createElement("canvas");c.width=4;c.height=128;const x=c.getContext("2d"),gr=x.createLinearGradient(0,0,0,128);gr.addColorStop(0,"#6fa8ff");gr.addColorStop(.5,"#dfe9f5");gr.addColorStop(1,"#5a5648");x.fillStyle=gr;x.fillRect(0,0,4,128);const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(50,16,12),new THREE.MeshBasicMaterial({side:THREE.BackSide,map:new THREE.CanvasTexture(c)})));scene.environment=new THREE.PMREMGenerator(renderer).fromScene(es,.04).texture}
+const GC={},MC={};
+const geo=(k,f)=>GC[k]||(GC[k]=f());
+const mat=(c,gl)=>{const key=c+(gl?"g":"");return MC[key]||(MC[key]=gl?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.35}))};
+const M=p=>p[0]=="s"?[p,[...p.slice(0,3),-p[3],...p.slice(4)]]:[p,[...p.slice(0,5),-p[5],...p.slice(6)]];
+function mk(t,a,b,c,col,x,y,z,f,ro){if(t=="s"){const q=[a,b,c,col,x,y];a=q[0];col=q[1];x=q[2];y=q[3];z=q[4];f=q[5];ro=undefined}f=f||"";const gl=f.includes("g");let m;
+ if(t=="b")m=new THREE.Mesh(geo("b"+a+"_"+b+"_"+c,()=>new THREE.BoxGeometry(a,b,c)),mat(col,gl));
+ else if(t=="s")m=new THREE.Mesh(geo("s"+a,()=>new THREE.SphereGeometry(a,16,12)),mat(col,gl));
+ else{m=new THREE.Mesh(geo("c"+a+"_"+b+"_"+c,()=>new THREE.CylinderGeometry(a,b,c,18)),mat(col,gl));if(f.includes("x"))m.rotation.x=Math.PI/2;if(f.includes("z"))m.rotation.z=Math.PI/2}
+ if(f.includes("r"))m.rotation.x=.5;if(ro)m.rotation.set(ro[0],ro[1],ro[2]);
+ m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;return m}
+function build(P,sc,G){G=G||new THREE.Group();G.userData.sp=[];G.userData.s=sc||1;P.forEach(p=>{const m=mk(...p);if((p[8]||"").includes("p"))G.userData.sp.push(m);G.add(m)});G.scale.setScalar(sc||1);return G}
+const SH=[
+[["b",.5,.8,.3,"#5b6b3a",0,.6,0],["s",.22,"#d9b38c",0,1.2,0],["s",.25,"#3d4a26",0,1.3,0],["b",.08,.08,.8,"#222",.3,.8,.4],["b",.4,.3,.25,"#3a3f2a",0,.15,0]],
+[["c",.35,.35,.12,"#111",0,.35,.6,"z"],["c",.35,.35,.12,"#111",0,.35,-.6,"z"],["b",.3,.3,1.2,"#c0392b",0,.6,0],["b",.4,.6,.3,"#333",0,1,0],["s",.2,"#222",0,1.45,0]],
+[["b",1.4,.5,2.2,"#6b7a3a",0,.6,0],["b",1.2,.5,1,"#55622e",0,1.05,-.2],...M(["c",.35,.35,.25,"#111",.8,.35,.8,"z"]),...M(["c",.35,.35,.25,"#111",.8,.35,-.8,"z"]),["c",.06,.06,.9,"#222",0,1.4,.7,"x"]],
+[["b",1.8,.8,3,"#4f5b3a",0,.7,0],["b",1.4,.4,1.4,"#44502f",0,1.3,-.2],["c",.07,.07,1,"#222",0,1.5,.7,"x"],...M(["c",.4,.4,.3,"#111",1,.4,1,"z"]),...M(["c",.4,.4,.3,"#111",1,.4,-1,"z"])],
+[["b",1.8,.7,2.6,"#5a5f3a",0,.6,0],["c",.14,.18,2.8,"#2b2f36",0,1.2,1.4,"x"],["b",1.2,.9,.3,"#4a4f30",0,1.1,.3],...M(["b",.4,.5,2.8,"#1c1f24",1,.3,0])],
+[["b",1.5,.5,2.4,"#7a6a3a",0,.5,0],["b",.9,.4,1,"#6a5a30",0,.9,-.1],["c",.07,.07,1.3,"#222",0,.95,.9,"x"],...M(["b",.35,.4,2.6,"#1c1f24",.85,.3,0])],
+[["s",.35,"#333",0,1.4,0],["s",.12,"#ff3b30",0,1.4,.3,"g"],["b",1.2,.05,.05,"#222",0,1.45,0],["b",.05,.05,1.2,"#222",0,1.45,0],...M(["b",.7,.03,.12,"#9ab",.55,1.6,.55,"p"]),...M(["b",.7,.03,.12,"#9ab",.55,1.6,-.55,"p"])],
+[["b",1.2,.35,1.2,"#3a4a5a",0,2,0],...M(["b",.9,.03,.14,"#9ab",.8,2.2,.8,"p"]),...M(["b",.9,.03,.14,"#9ab",.8,2.2,-.8,"p"]),...M(["s",.2,"#222",.3,1.7,0]),["s",.1,"#ff9a3d",0,1.9,.55,"g"]],
+[["b",1,.9,2,"#3d4a3a",0,2.4,0],["b",.2,.2,1.6,"#3d4a3a",0,2.5,-1.6],["b",3.6,.04,.2,"#222",0,3,0,"p"],["b",.2,.04,3.6,"#222",0,3,0,"p"],["s",.45,"#7fd3ff",0,2.5,.8],...M(["c",.06,.06,.9,"#222",.5,2,.3,"x"])],
+[["c",.25,.35,2.6,"#8a93a3",0,2.6,0,"x"],["b",2.6,.06,.9,"#6a7282",0,2.6,-.2],["b",.9,.05,.5,"#6a7282",0,2.6,-1.2],["b",.05,.5,.5,"#6a7282",0,2.9,-1.2],["s",.2,"#6fd3ff",0,2.8,.5],["s",.18,"#ff9a3d",0,2.6,-1.35,"g"]],
+[["b",2.4,.8,3.6,"#4a4a3a",0,.7,0],["b",1.4,.6,1.8,"#3c3c30",0,1.4,-.2],["c",.12,.14,2.4,"#222",0,1.4,1.5,"x"],...M(["b",.6,.7,3.8,"#1c1f24",1.4,.4,0])],
+[["b",1.6,.6,3,"#5a6a3a",0,.7,0],["b",1.2,.5,2,"#3a4a2a",0,1.3,-.2],...M(["c",.12,.12,1.6,"#ddd",.3,1.6,.9,"x"]),...M(["s",.12,"#ff3b30",.3,1.6,1.7,"g"]),...M(["c",.38,.38,.3,"#111",.85,.38,.9,"z"]),...M(["c",.38,.38,.3,"#111",.85,.38,-.9,"z"])],
+[["b",1.6,.6,2.4,"#5f6a4a",0,.6,0],["c",.7,.7,.4,"#4a5440",0,1.1,0],...M(["c",.05,.05,1.6,"#222",.2,1.4,.9,"x"]),...M(["c",.05,.05,1.6,"#222",.45,1.4,.9,"x"]),...M(["b",.3,.4,2.6,"#1c1f24",.95,.3,0])],
+[["b",1.8,.4,3,"#1a1a24",0,.5,0],["b",1.2,.35,2,"#242430",0,.85,-.2],["c",.07,.07,1.6,"#111",0,.9,1.2,"x"],["b",1.6,.05,.1,"#7a5cff",0,.5,1.5,"g"]],
+[...M(["b",.5,1.8,.6,"#5a5f6a",.7,.9,0]),["b",1.8,1.3,1.2,"#4a4f5a",0,2.4,0],["b",.7,.5,.6,"#3a3f4a",0,3.3,.2],["b",.5,.1,.1,"#ff3b30",0,3.3,.55,"g"],...M(["b",.4,.4,1.4,"#3a3f4a",1.2,2.5,.5]),...M(["c",.1,.1,1.2,"#222",1.2,2.5,1.3,"x"])],
+[["s",.7,"#2e2e3a",0,.9,0],["s",.35,"#3a3a4a",0,.9,.7],...M(["s",.1,"#ff3b30",.15,1,1,"g"]),["b",1.8,.08,.08,"#222",0,.5,.4],["b",1.8,.08,.08,"#222",0,.5,-.1],["b",1.8,.08,.08,"#222",0,.5,-.6]],
+[["c",.5,.6,5,"#6a6f7a",0,3,0,"x"],["b",6,.1,1.4,"#5a5f6a",0,3,0],["b",1.8,.08,.8,"#5a5f6a",0,3.1,-2.3],...M(["c",.25,.25,.8,"#333",1.6,2.9,.4,"x"]),...M(["s",.25,"#222",.5,2.5,0])],
+[["b",3.6,1.2,4,"#4a4f3a",0,.8,0],...M(["b",.9,1.4,.9,"#3a3f30",1.4,2,.8]),["c",.18,.22,2.6,"#222",0,1.8,1.9,"x"],...M(["c",.1,.1,1.6,"#222",1.4,2.4,1.5,"x"]),...M(["b",.7,.7,4.2,"#1c1f24",1.9,.4,0])],
+[["b",1.6,.6,3.2,"#3d4a2e",0,.5,0],["c",.08,.1,3.4,"#222",0,.9,1.8,"x"],["b",1,.5,1.4,"#334024",0,.95,-.3],...M(["b",.4,.45,3.4,"#1c1f24",.95,.3,0])],
+[["s",.45,"#2f9e44",0,.7,-1.2],["s",.5,"#2f9e44",0,.7,-.6],["s",.55,"#37b24d",0,.8,0],["s",.6,"#c92a2a",0,1,.8],...M(["s",.1,"#ffd43b",.25,1.15,1.3,"g"])],
+[["b",4,1.8,2.6,"#7a1a1a",0,2.2,0],...M(["s",.9,"#3a3f4a",2.4,2.6,0]),...M(["c",.35,.45,1.8,"#2f9e44",2.4,3.6,.3]),...M(["s",.55,"#c92a2a",2.4,4.6,.5]),...M(["s",.12,"#ffd43b",2.4,4.7,1,"g"]),["c",0,.5,.8,"#f2c230",0,3.6,0],...M(["s",.2,"#ff3b30",.6,2.7,1.35,"g"]),["c",.2,.25,2.2,"#222",-1.2,1.6,1.8,"x"],["c",.2,.25,2.2,"#222",0,1.6,1.8,"x"],["c",.2,.25,2.2,"#222",1.2,1.6,1.8,"x"]]];
+// حالت‌های دید
+const XW=new THREE.MeshBasicMaterial({color:"#0c3550",wireframe:true,transparent:true,opacity:.4}),XG=new THREE.MeshBasicMaterial({color:"#04141f"}),XE=new THREE.MeshBasicMaterial({color:"#3df0ff",wireframe:true,depthTest:false,transparent:true}),XP=new THREE.MeshBasicMaterial({color:"#7dff9a",wireframe:true}),HG=new THREE.MeshBasicMaterial({color:"#16124a"}),HW=new THREE.MeshBasicMaterial({color:"#241a6e"}),HOT=new THREE.MeshBasicMaterial({color:"#fff3b0"}),heat={};
+function hmat(om){const c=om.color,l=(c.r+c.g+c.b)/3,gl=om.isMeshBasicMaterial,key=gl?"g":Math.round(l*10);return heat[key]||(heat[key]=new THREE.MeshBasicMaterial({color:gl?"#fff3b0":new THREE.Color("#3b0f70").lerp(new THREE.Color("#ff6a1f"),Math.min(1,l*1.8))}))}
+function visMat(m,k){if(m.userData.keep)return;const om=m.userData.om||(m.userData.om=m.material),v=S.set.vis;m.renderOrder=0;
+ if(v==1){if(k=="w")m.material=m.userData.ground?XG:XW;else if(k=="e"){m.material=XE;m.renderOrder=20}else m.material=XP}
+ else if(v==3)m.material=k=="w"?(m.userData.ground?HG:HW):hmat(om);
+ else m.material=om}
+function tagVis(o,k){o.userData.vk=k;o.traverse(m=>{if(m.isMesh)visMat(m,k)})}
+let ground,props=[],mount=[],ptank,ptKey="",curT=-1,skyT=null,pf=-1,pn=null,jf=0,yaw=0,fireHeld=false;
+function applyVis(){const v=S.set.vis,T=TERR[S.terr];
+ if(v==0||v==2){scene.background=skyT;scene.fog.color.set(SKY[S.terr])}
+ else{const c=v==1?"#02080d":"#0a0626";scene.background=new THREE.Color(c);scene.fog.color.set(c)}
+ cv.className=v==2?"nvf":"";$("nv").className=v==3?"t":"";
+ $("vm").textContent=["👁️","🩻","🌙","🔥"][v];$("vl").textContent=["","اشعهٔ ایکس","دید در شب","دوربین حرارتی"][v];
+ [ground,ptank,...props,...mount,...en.map(e=>e.m3)].forEach(o=>o&&tagVis(o,o.userData.vk||"w"))}
+// تانک بازیکن
+function buildTank(c1,c2,mu){const G=new THREE.Group(),T=new THREE.Group();
+ [["b",2,.55,3,c1,0,.62,0],["b",1.7,.2,.7,c1,0,.9,1.35],...M(["b",.5,.55,3.4,"#1c1f24",1.15,.4,0]),...M(["b",.7,.08,3,c1,1.15,.78,0]),...[-1.3,-.65,0,.65,1.3].flatMap(z=>M(["c",.28,.28,.56,"#2b2f36",1.15,.33,z,"z"])),...M(["c",.34,.34,.6,"#3a3f46",1.15,.5,-1.6,"z"]),...M(["c",.3,.3,.6,"#3a3f46",1.15,.5,1.6,"z"]),...M(["b",.35,.25,.5,"#33382d",.6,.95,-1.35]),["b",.6,.12,.4,"#55595f",0,.95,-1.45],...M(["s",.1,"#fff4c2",.6,.75,1.55,"g"]),["b",1.2,.15,.1,"#222",0,.4,1.55]].forEach(p=>G.add(mk(...p)));
+ [["c",.85,.95,.45,c2,0,1.1,0],["b",.9,.35,.9,c2,0,1.2,.35],["b",.8,.3,.5,c2,0,1.15,-.8],["b",.6,.5,.3,c2,0,1.15,.8],["c",.3,.3,.12,"#222",.4,1.45,-.2],["c",.22,.22,.28,"#333",-.35,1.5,-.25],["s",.1,"#6fd3ff",-.35,1.65,-.25,"g"],["c",.01,.01,1.6,"#111",-.7,1.9,-.9],...M(["c",.06,.06,.2,"#222",.75,1.2,.35,"x"]),["b",.3,.4,.25,"#4f5f33",-.35,1.78,-.25],["s",.14,"#d9b38c",-.35,2.08,-.25],["s",.17,"#3d4a26",-.35,2.13,-.25]].forEach(p=>T.add(mk(...p)));
+ T.userData.bar=[[0],[-.25,.25],[-.4,0,.4]][mu].map(x=>{const b=mk("c",.1,.1,2.2,"#2b2f36",x,1.15,1.9,"x");b.userData.z0=1.9;T.add(b,mk("c",.16,.16,.3,"#222",x,1.15,3,"x"),mk("c",.15,.15,.3,"#2b2f36",x,1.15,2.1,"x"));return b});
+ G.add(T);G.userData.tur=T;G.userData.rec=0;G.rotation.y=Math.PI;return G}
+// داخل تانک
+const IN=new THREE.Group();cam.add(IN);IN.visible=false;IN.position.z=-.45;
+[["b",3.8,.55,.5,"#434b38",0,1.2,-1.2],["b",3.8,.9,1,"#2f3629",0,-.95,-.9],...M(["b",.9,2.4,.5,"#434b38",1.7,.1,-1.2]),...M(["b",.15,2.4,2.8,"#38412f",1.85,0,-.3]),["b",2.6,.06,.06,"#111",0,.9,-1.17],["b",2.6,.06,.06,"#111",0,-.48,-1.17],...M(["b",.05,1.4,.05,"#111",.9,.2,-1.17]),...M(["b",.5,.3,.35,"#20251c",.6,1,-1.05]),...M(["b",.4,.1,.02,"#7fd3ff",.6,.9,-.87,"g"]),["b",3.2,.08,2.8,"#2c3326",0,1.5,-.3],...M(["c",.04,.04,2.6,"#666",.7,1.4,-.4,"x"]),["c",.1,.12,.12,"#888",0,1.42,-.6],["s",.05,"#fff1c0",0,1.35,-.6,"g"],["b",1.5,.05,.55,"#1d2218",0,-.42,-.6,"r"],["b",.55,.45,.45,"#1a1d17",1.15,.2,-1],["c",.1,.12,.18,"#111",1.15,.2,-.7,"x"],["c",.07,.07,.02,"#6fd3ff",1.15,.2,-.78,"xg"],["c",.25,.25,1,"#5a5f66",.5,-.15,-1,"x"],["b",.4,.35,.3,"#444",.5,-.12,-.6],["c",.02,.02,.4,"#ccc",.72,-.05,-.55,"z"],["b",.7,.5,.1,"#33382d",.5,0,-.4],["b",.4,.25,.3,"#2a2f28",-.8,.9,-1],["s",.02,"#3cff6b",-.7,.92,-.85,"g"],["c",.01,.01,.8,"#111",-.9,1.2,-.8],...[0,1,2,3,4,5].map(i=>["s",.015,"#666",-1.5+i*.6,.88,-.93]),...[0,1,2,3].flatMap(i=>[0,1].map(r=>["c",.05,.05,.45,"#c9a227",-1.55+i*.13,-.2+r*.5,-1])),...[0,1,2,3,4,5].map(i=>["b",.06,.03,.06,i%2?"#c0392b":"#2f9e44",.85+(i%3)*.1,-.45,-.7-(i>2?.1:0),i%2?"g":"r"])].forEach(p=>IN.add(mk(...p)));
+const needles=[-.5,-.35,.35,.5].map(x=>{const g=new THREE.Group(),n=new THREE.Group();g.position.set(x,-.41,-.54);g.rotation.x=.5;g.add(mk("c",.07,.07,.015,"#0b0d0a",0,0,0));n.add(mk("b",.012,.008,.06,"#ff9a3d",0,.01,.03,"g"));g.add(n);IN.add(g);return n});
+const levers=[-.4,.4].map(x=>{const g=new THREE.Group();g.position.set(x,-.5,-.45);g.add(mk("c",.025,.025,.5,"#aaa",0,.25,0),mk("s",.05,"#c0392b",0,.5,0));IN.add(g);return g});
+const hand=new THREE.Group();hand.position.set(.3,-.28,-.5);hand.add(mk("b",.12,.1,.2,"#d9b38c",0,0,0),mk("b",.15,.13,.13,"#2c3340",0,.02,.1),mk("b",.11,.11,.45,"#4f5f33",0,0,.32),mk("c",.02,.02,.2,"#222",0,.12,-.1),mk("b",.02,.05,.02,"#c0392b",0,.1,-.15));IN.add(hand);
+const wheel=new THREE.Mesh(new THREE.TorusGeometry(.12,.015,8,20),mat("#222"));wheel.position.set(.95,-.15,-.55);IN.add(wheel);
+const sol=new THREE.Group();sol.position.set(-1.1,-.4,-.75);[["b",.7,.9,.45,"#4f5f33",0,0,0],["s",.22,"#d9b38c",0,.7,0],["s",.25,"#3d4a26",0,.78,0],["c",.28,.28,.04,"#3d4a26",0,.68,0],["b",.3,.08,.04,"#222",0,.72,.2],["b",.26,.05,.02,"#6fd3ff",0,.72,.23,"g"],["b",.14,.14,.55,"#4f5f33",.35,.1,.3],["c",.05,.05,.5,"#c9a227",.35,.1,.65,"x"],["b",.1,.9,.02,"#2a2f28",.15,0,.23]].forEach(p=>sol.add(mk(...p)));IN.add(sol);
+const redL=mk("s",.04,"#ff3b30",.15,-.4,-.4,"g");IN.add(redL);
+const lamp=new THREE.PointLight(0xffe0b0,.9,5);lamp.position.set(0,.5,-.3);IN.add(lamp);
+const cas=[0,1,2,3,4,5].map(()=>{const m=mk("c",.02,.02,.1,"#c9a227",0,0,0,"x");m.visible=false;m.userData.v=[0,0,0];IN.add(m);return m});
+IN.traverse(o=>{o.castShadow=false;o.receiveShadow=false});
+// ===== داخل کابین جنگنده / هلی‌کوپتر / پیاده / پدافند =====
+const extraHands=[];
+function mkIn(list,hands){const g=new THREE.Group();cam.add(g);g.visible=false;g.position.z=-.45;list.forEach(q=>g.add(mk(...q)));(hands||[]).forEach(h=>{const c=hand.clone();c.position.set(...h);g.add(c);extraHands.push(c)});g.traverse(o=>{o.castShadow=false;o.receiveShadow=false});return g}
+// جنگنده
+const INJ=mkIn([["b",3.8,.14,.14,"#2a2f3a",0,1.3,-1.2],...M(["b",.14,2.7,.14,"#2a2f3a",1.75,.1,-1.2]),...M(["b",.1,1.4,.1,"#2a2f3a",1.2,.8,-1.2]),
+ ["b",3.6,.8,1.1,"#1a1d24",0,-1,-.9],["b",2.2,.5,.06,"#0b0d12",0,-.5,-1.2],...M(["b",.5,.3,.02,"#3cff6b",.5,-.5,-1.16,"g"]),["b",.4,.25,.02,"#7fd3ff",0,-.52,-1.16,"g"],
+ ["s",.025,"#3cff6b",0,.25,-1.6,"g"],["b",.5,.012,.012,"#3cff6b",0,.25,-1.6,"g"],["b",.012,.4,.012,"#3cff6b",0,.25,-1.6,"g"],
+ ["c",.03,.03,.5,"#aaa",.12,-.6,-.7],["s",.06,"#c0392b",.12,-.34,-.7],["c",.025,.025,.4,"#aaa",-.95,-.6,-.6],["s",.05,"#ffcc00",-.95,-.38,-.6],
+ ...M(["b",1.8,.06,1.6,"#5b6470",1.7,-.7,-2.7]),["b",.9,.3,2.4,"#59606b",0,-1.1,-2.6]],[[.12,-.5,-.65]]);
+// هلی‌کوپتر
+const heliRot=new THREE.Group();heliRot.position.set(0,1.55,-1.4);heliRot.add(mk("b",4,.03,.2,"#1b1d20",0,0,0),mk("b",.2,.03,4,"#1b1d20",0,0,0));
+const INH=mkIn([["b",3.4,.14,.14,"#262b30",0,1.3,-1.2],...M(["b",.14,2.7,.14,"#262b30",1.25,.1,-1.2]),
+ ["b",3.2,.7,1,"#262b30",0,-1,-.9],["b",1,.4,.05,"#0b0d12",0,-.55,-1.25],...M(["b",.3,.2,.02,"#ffb02e",.3,-.55,-1.21,"g"]),["s",.025,"#3cff6b",0,.2,-1.6,"g"],["b",.5,.012,.012,"#3cff6b",0,.2,-1.6,"g"],["b",.012,.4,.012,"#3cff6b",0,.2,-1.6,"g"],
+ ["c",.03,.03,.6,"#aaa",-.95,-.5,-.55,"r"],["c",.03,.03,.55,"#aaa",.15,-.6,-.6],["s",.06,"#c0392b",.15,-.32,-.6]],[[.15,-.45,-.6]]);INH.add(heliRot);
+// پیاده (اسلحه اول‌شخص)
+const rifle=new THREE.Group();[["b",.12,.14,.9,"#2a2f28",0,0,0],["c",.025,.025,.8,"#111",0,.03,-.8,"x"],["b",.13,.1,.45,"#3a4132",0,-.01,-.55],["b",.06,.08,.1,"#111",0,.11,-.1],["s",.012,"#ff3b30",0,.13,-.16,"g"],["b",.08,.24,.12,"#1a1d17",0,-.17,.05],["b",.08,.04,.01,"#3cff6b",.07,.02,.2,"g"]].forEach(q=>rifle.add(mk(...q)));rifle.position.set(.34,-.38,-.8);
+const INF2=mkIn([["b",3.4,.22,.05,"#1c2a1a",0,1.28,-.9],...M(["b",.3,2.4,.05,"#1c2a1a",1.65,.1,-.9])],[[.24,-.46,-.55],[.2,-.42,-1.1]]);INF2.add(rifle);
+// پدافند هوایی
+const aaGuns=[...M(["c",.05,.05,2.4,"#3a3f3a",.45,-.15,-1.7,"x"])].map(q=>mk(...q));
+const aaRad=mk("b",.2,.012,.012,"#3cff6b",-1.0,-.4,-.77,"g");
+const INA=mkIn([["b",3.6,.9,.2,"#3b4238",0,-1.05,-.9],...M(["b",.15,2.2,.9,"#3b4238",1.7,-.1,-.9]),["b",3.6,.16,.9,"#3b4238",0,1.35,-.9],
+ ["b",.55,.4,.05,"#0b1a10",-1,-.4,-.8],["b",.5,.012,.01,"#ff3b30",0,.05,-1.3,"g"],["b",.012,.5,.01,"#ff3b30",0,.05,-1.3,"g"],
+ ["c",.03,.03,.45,"#aaa",.5,-.5,-.6,"z"],["c",.03,.03,.45,"#aaa",-.5,-.5,-.6,"z"]],[[.5,-.42,-.55],[-.5,-.42,-.55]]);aaGuns.forEach(g=>INA.add(g));INA.add(aaRad);
+let ink=0;
+function fpOther(vt,u,wx){if(jf)ink=.06;ink*=.8;
+ if(vt=="jet"){INJ.position.y=Math.sin(t/40)*.01+jx*.02;INJ.rotation.z=-jx*.05;INJ.position.z=-.45+ink*.3}
+ else if(vt=="heli"){heliRot.rotation.y=t*.7;INH.rotation.z=-jx*.04;INH.position.y=Math.sin(t/20)*.015;INH.position.z=-.45+ink*.3}
+ else if(vt=="inf"){INF2.position.y=Math.sin(t/14)*.012;INF2.position.x=Math.sin(t/28)*.01;rifle.position.z=-.8+ink;rifle.rotation.x=ink*.6}
+ else if(vt=="aa"){aaGuns.forEach(g=>g.position.z=-1.7+ink*1.5);aaRad.rotation.z=t*.12;INA.position.y=Math.sin(t/30)*.008}}
+const aimG=new THREE.Group(),aimM=new THREE.Mesh(new THREE.BoxGeometry(.05,.05,45),new THREE.MeshBasicMaterial({color:"#ff3b30",transparent:true,opacity:.35}));aimM.position.z=-22.5;aimM.userData.keep=1;aimG.add(aimM);scene.add(aimG);
+const PB=[],PE=[],PF=[],lk=new THREE.Vector3(),tp=new THREE.Vector3(),tl=new THREE.Vector3(),pv=new THREE.Vector3();
+// ===== وسیله‌ها، سلاح‌ها، کلاس‌ها =====
+const GL=new THREE.MeshStandardMaterial({color:"#8fd8ff",metalness:.9,roughness:.1,transparent:true,opacity:.55});
+const AG=(c,o)=>{const k="a"+c+o;return MC[k]||(MC[k]=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false}))};
+const ICW={cannon:"💣",mg:"🔫",laser:"🔴",plasma:"🔵",missile:"🚀",rail:"⚡",flame:"🔥",ice:"❄️",bolt:"🌩️",fantasy:"✨"},ICV={tank:"🛡️",jet:"✈️",heli:"🚁",inf:"🪖",aa:"🎯"};
+const WT={cannon:[1,1],mg:[.5,.6],laser:[.5,3],plasma:[2.2,.5],missile:[1.1,1.8],rail:[.5,3.5],flame:[2,.8],ice:[1,1.6],bolt:[.6,2.5],fantasy:[2.5,.7]};
+const WP=[
+{n:"توپ فولادین",t:"cannon",c:"#ffe27a",d:1,r:16,pat:[0],sp:9,sz:1,pr:0,p:0},
+{n:"تیربار سرعتی",t:"mg",c:"#ffd23f",d:.45,r:6,pat:[-.02,.02],sp:11,sz:.8,pr:0,p:250},
+{n:"بازوکای نبرد",t:"missile",c:"#ff8a3d",d:3,r:34,pat:[0],sp:7,sz:1.3,pr:0,p:500},
+{n:"لیزر سرخ",t:"laser",c:"#ff3b5c",d:.8,r:10,pat:[0],sp:14,sz:.7,pr:2,p:650},
+{n:"پلاسمای آبی",t:"plasma",c:"#4dabf7",d:1.6,r:18,pat:[0],sp:9,sz:1.2,pr:1,p:800},
+{n:"ریل‌گان پولاد",t:"rail",c:"#74c0fc",d:4,r:40,pat:[0],sp:18,sz:.8,pr:5,p:1100},
+{n:"شعله‌افکن اژدها",t:"flame",c:"#ff6a1f",d:.55,r:5,pat:[-.12,0,.12],sp:7,sz:1.1,pr:1,p:900},
+{n:"کمان یخی زمستان",t:"ice",c:"#a5d8ff",d:1.4,r:15,pat:[0],sp:10,sz:1,pr:2,p:950},
+{n:"رعد زئوس",t:"bolt",c:"#fff176",d:2,r:22,pat:[0],sp:16,sz:1,pr:3,p:1300},
+{n:"شاتگان آهنین",t:"cannon",c:"#ffb347",d:.7,r:30,pat:[-.16,-.08,0,.08,.16],sp:9,sz:.8,pr:0,p:700},
+{n:"گاتلینگ فولاد",t:"mg",c:"#ffe066",d:.7,r:4,pat:[-.03,.03],sp:12,sz:.8,pr:0,p:1000},
+{n:"میدان خلأ",t:"fantasy",c:"#b197fc",d:3,r:26,pat:[0],sp:8,sz:1.4,pr:5,p:1600},
+{n:"پرتو خورشید",t:"laser",c:"#ffd43b",d:2.2,r:20,pat:[0],sp:16,sz:1,pr:4,p:1500},
+{n:"خمپارهٔ مذاب",t:"flame",c:"#ff4d1a",d:3,r:28,pat:[0],sp:8,sz:1.5,pr:2,p:1700},
+{n:"مشت ابرقهرمان",t:"fantasy",c:"#ff6b9d",d:5,r:36,pat:[0],sp:10,sz:1.7,pr:3,p:2200},
+{n:"تفنگ تسلا",t:"bolt",c:"#66d9ff",d:1.2,r:8,pat:[-.04,.04],sp:15,sz:.8,pr:2,p:1400}];
+const FAM=[["cannon","توپ",1,16,[0],9,1,0,300],["mg","تیربار",.5,6,[-.02,.02],11,.8,0,350],["laser","لیزر",.9,10,[0],14,.8,2,450],["plasma","پلاسما",1.6,18,[0],9,1.2,1,550],["missile","موشک",3,34,[0],7,1.3,0,600],["rail","ریل‌گان",4,40,[0],18,.8,5,750],["flame","شعله‌افکن",.6,6,[-.12,0,.12],7,1.1,1,500],["ice","یخ‌افکن",1.4,15,[0],10,1,2,550],["bolt","رعدافکن",2,16,[0],16,1,3,650],["fantasy","عصای",3,26,[0],8,1.4,4,900]];
+const ADJ=[["آتشین","#ff6a1f","fire"],["یخچالی","#a5d8ff","ice"],["مذاب","#ff4d1a","fire"],["رعدآسا","#fff176","bolt"],["خورشیدی","#ffd43b",""],["ماه‌گون","#dbe4ff",""],["سایه‌ای","#7048e8",""],["اژدهایی","#ff8787","fire"],["ققنوس","#ffa94d","fire"],["سیمرغی","#da77f2",""],["رستمی","#ffc078",""],["آرشی","#74c0fc",""],["البرزی","#adb5bd","ice"],["دماوندی","#ff922b","fire"],["شاهینی","#66d9e8",""],["طوفانی","#4dabf7","bolt"],["الماسی","#e599f7",""],["زمردی","#69db7c",""],["یاقوتی","#fa5252",""]];
+FAM.forEach(f=>ADJ.forEach((a,k)=>WP.push({n:f[1]+" "+a[0],t:f[0],c:a[1],el:a[2],d:+(f[2]*(1+k*.13)).toFixed(2),r:Math.max(3,Math.round(f[3]*(1-k*.012))),pat:f[4],sp:f[5],sz:f[6]+k*.01,pr:f[7],p:Math.round(f[8]*(1+k*.55))})));
+const CLS=[{n:"سرباز ساده",d:"بدون ویژگی ویژه",hp:0,arm:0,ally:0,coin:0,p:0},{n:"کلاس جان‌دار",d:"۲ جان بیشتر",hp:2,arm:0,ally:0,coin:0,p:400},{n:"کلاس زره‌پوش",d:"۲ سطح استقامت رایگان",hp:0,arm:2,ally:0,coin:0,p:600},{n:"نیروی کمکی",d:"دو پهپاد یار کنارت می‌جنگند",hp:0,arm:0,ally:1,coin:0,p:900},{n:"شکارچی غنیمت",d:"سکهٔ بیشتر از هر کشته",hp:0,arm:0,ally:0,coin:2,p:600}];
+const V=(n,t,k,p,r,sp,hp,fly,sc,bm)=>({n,t,k,p,r,sp,hp,fly,sc,bm:bm||1});
+const VEHS=[V("تانک نبرد","tank",[0],0,0,1,0,0,1),V("پلنگ تندرو","tank",[1],300,0,1.25,0,0,1),V("غول فولادین","tank",[2],700,2,.8,2,0,1),V("شبح زرهی","tank",[3],1200,4,1.1,1,0,1),
+V("F-4 فانتوم","jet",[7,3.6,.5,1,0,2],1500,3,1.4,1,2.4,.6),V("F-14 تامکت","jet",[8,4.2,.35,2,.15,2],2000,4,1.4,1,2.4,.6),V("F-15 ایگل","jet",[8,3.4,.6,2,0,2],2600,5,1.5,2,2.4,.6),V("F-16 فالکون","jet",[7,2.6,.7,1,0,1],2800,5,1.6,1,2.4,.6),V("F-18 هورنت","jet",[7.4,3.2,.55,2,.35,2],3200,6,1.5,2,2.4,.6),V("F-22 رپتور","jet",[8.4,3.4,.75,2,.45,2],5000,8,1.7,2,2.4,.6),V("F-35 لایتنینگ","jet",[7.6,3.4,.65,2,.4,1],5500,9,1.6,3,2.4,.6),
+V("AH-64 آپاچی","heli",[2.4,3.6,1],2200,4,1.2,2,2.2,.8),V("AH-1 کبرا","heli",[2.1,3.2,1],1800,3,1.3,1,2.2,.8),V("Mi-24 هیند","heli",[2.6,3.8,1],2400,5,1.1,3,2.2,.8),V("UH-60 بلک‌هاک","heli",[2.8,3.8,0],2000,4,1.15,2,2.2,.8),
+V("تفنگدار","inf",[0],100,0,1.1,0,0,1.7),V("تک‌تیرانداز","inf",[1],600,1,1.2,0,0,1.7),V("بازوکازن","inf",[2],900,2,1,1,0,1.7),V("سرباز سنگین","inf",[3],1300,3,.8,3,0,1.8),
+V("شیلکا ZSU","aa",[0],1000,2,.9,1,0,1),V("پانتسیر","aa",[1],2000,5,1,2,0,1),V("پاتریوت","aa",[2],3000,7,.95,3,0,1),V("B-2 اسپریت","jet",[8,7.6,.35,0,0,1],7000,9,1.2,3,2.6,.7,.4),V("B-52 استراتوفورترس","jet",[11,6.4,.5,1,0,2],6500,8,1,4,2.6,.6,.45),V("Tu-160 بلک‌جک","jet",[10,5.2,.7,1,0,2],7500,10,1.3,3,2.6,.6,.4)];
+const ad=(G,a)=>a.forEach(p=>G.add(mk(...p)));
+function zapAt(x,y){const z=document.createElement("i");z.className="zl";z.style.left=x+"px";z.style.top=y+"px";z.addEventListener("animationend",()=>z.remove());document.body.appendChild(z)}
+function legend(G,W,c){const k=W.t,el=W.el,id=WP.indexOf(W)+1,n=3+id%4,rad=.32+(id%5)*.05,spd=.05+(id%7)*.012,tk=[];
+ const A=m=>{G.add(m);return m};
+ const flames=(col,cnt)=>{const fs=[];for(let i=0;i<cnt;i++)fs.push(A(mk("c",0,.13,.7,col,Math.cos(i*6.28/cnt)*rad,Math.sin(i*6.28/cnt)*rad,1.4,"xg")));const em=[0,1,2,3,4,5].map(()=>A(mk("s",.04,"#ffcf6b",0,0,1.3,"g")));tk.push(t=>{fs.forEach((f,i)=>{f.scale.y=1+Math.abs(Math.sin(t*.3+i))*.8;f.scale.x=f.scale.z=.8+Math.random()*.5});em.forEach((m,i)=>{const u=(t*.03+i/6)%1;m.position.set(Math.cos(i*2.1)*rad*.7,u*.9,1.3+Math.sin(i)*.2)})})};
+ const shards=(col,cnt)=>{const ss=[];for(let i=0;i<cnt;i++)ss.push(A(mk("c",0,.07,.5,col,0,0,1.2,"xg")));tk.push(t=>ss.forEach((s,i)=>{const a=t*spd+i*6.28/cnt,r=rad+Math.sin(t*.05+i)*.08;s.position.set(Math.cos(a)*r,Math.sin(a)*r,1.1+(i%3)*.25);s.rotation.z=a}))};
+ const arcs=col=>{const as=[0,1,2,3,4].map(i=>{const g2=new THREE.BufferGeometry(),arr=new Float32Array(24);g2.setAttribute("position",new THREE.BufferAttribute(arr,3));const ln=new THREE.Line(g2,new THREE.LineBasicMaterial({color:i%2?"#ffffff":col,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));A(ln);return{ln,arr,g2}});
+  tk.push(t=>as.forEach((a,i)=>{const ang=i*1.26+Math.sin(t*.3+i)*.6;for(let j=0;j<8;j++){const r=(.1+j*.09+(Math.random()-.5)*.16)*(j%2?1.4:.6);a.arr[j*3]=Math.cos(ang)*r;a.arr[j*3+1]=Math.sin(ang)*r;a.arr[j*3+2]=1.05+j*.12+Math.random()*.1}a.g2.attributes.position.needsUpdate=true;a.ln.visible=Math.random()>.2}))};
+ const rings=(cnt,col)=>{const rs=[];for(let i=0;i<cnt;i++)rs.push(A(mk("c",.4+i*.08,.4+i*.08,.03,col,0,0,1.3,"xg")));const core=A(mk("s",.18,col,0,0,1.3,"g"));tk.push(t=>{rs.forEach((r,i)=>r.rotation.set(t*spd*(1+i*.3)+i,t*spd*.7+i*2,0));core.scale.setScalar(1+Math.sin(t*.2)*.25)})};
+ switch(k){
+  case"bolt":arcs(c);break;
+  case"flame":flames(c,n+3);break;
+  case"ice":shards("#e7f5ff",n+4);break;
+  case"plasma":rings(3,c);break;
+  case"rail":{const cs=[0,1,2,3].map(()=>A(mk("c",.22,.22,.04,"#aee3ff",0,0,.5,"xg"))),st=A(mk("b",.03,.03,2.6,"#ffffff",0,0,1.5,"g"));tk.push(t=>{cs.forEach((m,i)=>m.position.z=.5+((t*.06+i*.25)%1)*1.6);st.scale.z=1+Math.sin(t*.4)*.3})}break;
+  case"laser":{const pm=A(mk("b",.2,.2,.2,c,0,0,1.95,"g")),bs=[-.3,0,.3].map(a=>A(mk("b",.03,.03,1.6,c,Math.sin(a)*.8,0,2.6+Math.cos(a)*.4,"g",[0,a,0]))),fl=A(mk("s",.3,"#ffffff",0,0,1.95,"g"));fl.material=AG(c,.35);tk.push(t=>{pm.rotation.set(t*.1,t*.13,t*.07);bs.forEach((b,i)=>b.scale.z=.7+Math.random()*.5);fl.scale.setScalar(1+Math.sin(t*.3)*.3)})}break;
+  case"missile":{const ms=[0,1,2].map(()=>A(mk("c",.05,.05,.5,"#ddd",0,0,1,"x"))),ex=[0,1,2].map(()=>A(mk("c",.06,0,.4,"#ffb347",0,0,.8,"xg")));tk.push(t=>ms.forEach((m,i)=>{const a=t*spd*1.4+i*2.09;m.position.set(Math.cos(a)*.5,Math.sin(a)*.5,1+Math.sin(t*.05+i)*.2);ex[i].position.set(m.position.x,m.position.y,m.position.z-.4);ex[i].scale.y=1+Math.random()*.6}))}break;
+  case"cannon":{const sr=[0,1,2].map(()=>A(mk("c",.2,.2,.03,c,0,0,1.9,"xg"))),sm=[0,1,2,3].map(()=>A(mk("s",.12,"#8a8f98",0,0,1.9)));tk.push(t=>{sr.forEach((r,i)=>{const u=(t*.04+i/3)%1;r.position.z=1.9+u*1.2;r.scale.setScalar(1+u*3)});sm.forEach((m,i)=>{const u=(t*.02+i/4)%1;m.position.set(Math.cos(i*2)*.15,u*.9,1.7+u*.3);m.scale.setScalar(.6+u*1.6)})})}break;
+  case"mg":{const hs=[0,1,2,3,4,5,6,7].map(()=>A(mk("c",.025,.025,.35,"#cfd3d9",0,0,1.7,"x"))),sp=[0,1,2].map(()=>A(mk("s",.035,"#ffe066",0,0,2,"g")));tk.push(t=>{hs.forEach((h,i)=>{const a=t*.25+i*.785;h.position.set(Math.cos(a)*.26,Math.sin(a)*.26,1.7)});sp.forEach(s=>s.position.set((Math.random()-.5)*.5,(Math.random()-.5)*.5,2+Math.random()*.4))})}break;
+  default:{const rn=[0,1,2,3,4].map(()=>A(mk("b",.16,.2,.02,c,0,0,1.3,"g"))),st=[0,1,2,3,4,5,6,7].map(i=>A(mk("c",0,.05,.5,"#ffffff",Math.cos(i*.785)*.4,Math.sin(i*.785)*.4,1.3,"g",[0,0,i*.785-1.57])));tk.push(t=>{rn.forEach((r,i)=>{const a=t*spd+i*1.26;r.position.set(Math.cos(a)*.55,Math.sin(a)*.55,1.3+Math.sin(t*.07+i)*.3);r.rotation.z=a*2});st.forEach((s,i)=>s.scale.y=1+Math.sin(t*.2+i)*.4)})}}
+ if(el=="fire"&&k!="flame")flames("#ff8a3d",3);if(el=="ice"&&k!="ice")shards("#bfe8ff",3);if(el=="bolt"&&k!="bolt")arcs(c);
+ G.userData.tk=t=>tk.forEach(f=>f(t))}
+function wm(W,lv,up){up=up||S.up;const G=new THREE.Group(),c=W.c,base=["b",.36,.32,.5,"#3a3f46",0,0,.1];
+ switch(W.t){
+  case"cannon":ad(G,[base,["c",.12,.14,1.8,"#2b2f36",0,0,.95,"x"],["c",.2,.2,.3,"#1a1d21",0,0,1.9,"x"],["c",.16,.16,.25,"#2b2f36",0,0,.7,"x"]]);break;
+  case"mg":ad(G,[base,["c",.14,.14,.9,"#33383f",0,0,.55,"x"],...[0,1,2,3,4,5].map(i=>["c",.035,.035,1.6,"#222",Math.cos(i*1.047)*.09,Math.sin(i*1.047)*.09,1,"x"])]);break;
+  case"laser":ad(G,[base,["c",.1,.12,1.8,"#2b2f36",0,0,.95,"x"],["c",.05,.05,1.95,c,0,0,.95,"xg"],["s",.11,c,0,0,1.9,"g"]]);break;
+  case"plasma":ad(G,[base,["c",.16,.2,.9,"#2b2f36",0,0,.55,"x"],["s",.3,c,0,0,1.3,"g"],["c",.36,.36,.05,"#2b2f36",0,0,1.1,"x"],["c",.36,.36,.05,"#2b2f36",0,0,1.5,"x"]]);break;
+  case"missile":ad(G,[base,...[[-1,-1],[1,-1],[-1,1],[1,1]].flatMap(([a,b])=>[["c",.12,.12,1.4,"#3a3f46",a*.14,b*.14,.75,"x"],["s",.1,c,a*.14,b*.14,1.5,"g"]])]);break;
+  case"rail":ad(G,[base,["b",.06,.06,2.2,"#8a93a3",-.1,0,1.2],["b",.06,.06,2.2,"#8a93a3",.1,0,1.2],["b",.04,.04,2.1,c,0,0,1.2,"g"],["c",.2,.2,.06,"#2b2f36",0,0,.8,"x"],["c",.2,.2,.06,"#2b2f36",0,0,1.5,"x"]]);break;
+  case"flame":ad(G,[base,["c",.1,.18,.9,"#5a5f66",0,0,.6,"x"],["c",.2,.2,.7,"#c0392b",0,.28,.2,"x"],["s",.12,c,0,0,1.1,"g"]]);break;
+  case"ice":ad(G,[base,["c",0,.14,1.7,"#bfe8ff",0,0,1,"x"],["c",0,.07,.9,"#bfe8ff",.16,.05,.6,"x"],["c",0,.07,.9,"#bfe8ff",-.16,.05,.6,"x"],["s",.12,c,0,0,.5,"g"]]);break;
+  case"bolt":ad(G,[base,["c",.04,.04,1.8,"#cfd3d9",0,0,1,"x"],["c",.2,.2,.05,c,0,0,.7,"xg"],["c",.15,.15,.05,c,0,0,1.1,"xg"],["s",.14,c,0,0,1.95,"g"]]);break;
+  default:ad(G,[["b",.5,.4,.6,"#2a2140",0,0,.2],["s",.22,c,0,0,.8,"g"],["c",.3,.3,.05,c,0,0,.6,"xg"],["c",.3,.3,.05,c,0,0,1,"xg"],["s",.1,c,0,0,1.3,"g"]])}
+ for(let i=0;i<up.pow;i++)G.add(mk("c",.19,.19,.04,"#ff6a2e",0,0,.45+i*.2,"xg"));
+ for(let i=0;i<up.rate;i++)[0,2].forEach(j=>G.add(mk("b",.02,.16,.18,"#5ad1ff",Math.cos(j*1.57)*.2,Math.sin(j*1.57)*.2,.3+i*.12,"",[0,0,j*1.57])));
+ if(lv>=2)[.5,.9,1.3].forEach(z=>G.add(mk("c",.2,.2,.04,c,0,0,z,"xg")));
+ if(lv>=3)legend(G,W,c);
+ return G}
+function tankB(c1,c2,k){const G=new THREE.Group(),T=new THREE.Group(),vr=k[0];
+ ad(G,[["b",2,.55,3,c1,0,.62,0],["b",1.7,.2,.7,c1,0,.9,1.35],...M(["b",.5,.55,3.4,"#1c1f24",1.15,.4,0]),...M(["b",.7,.08,3,c1,1.15,.78,0]),...[-1.3,-.65,0,.65,1.3].flatMap(z=>M(["c",.28,.28,.56,"#2b2f36",1.15,.33,z,"z"])),...M(["c",.34,.34,.6,"#3a3f46",1.15,.5,-1.6,"z"]),...M(["c",.3,.3,.6,"#3a3f46",1.15,.5,1.6,"z"]),...M(["b",.35,.25,.5,"#33382d",.6,.95,-1.35]),["b",.6,.12,.4,"#55595f",0,.95,-1.45],...M(["s",.1,"#fff4c2",.6,.75,1.55,"g"]),["b",1.2,.15,.1,"#222",0,.4,1.55]]);
+ if(vr==2)ad(G,[...[-.5,0,.5].flatMap(z=>M(["b",.18,.22,.4,"#3a3f46",1,1,z])),["b",2.1,.3,.2,"#3a3f46",0,.8,1.6]]);
+ if(vr==3)ad(G,[["b",1.6,.25,2.8,"#14141c",0,1,-.1],...M(["b",.1,.3,2.6,"#14141c",.95,.7,0]),...M(["b",.05,.04,2.6,"#7a5cff",1,.55,0,"g"])]);
+ ad(T,[["c",.85,.95,.45,c2,0,1.1,0],["b",.9,.35,.9,c2,0,1.2,.35],["b",.8,.3,.5,c2,0,1.15,-.8],["b",.6,.5,.3,c2,0,1.15,.8],["c",.3,.3,.12,"#222",.4,1.45,-.2],["c",.22,.22,.28,"#333",-.35,1.5,-.25],["s",.1,"#6fd3ff",-.35,1.65,-.25,"g"],["c",.01,.01,1.6,"#111",-.7,1.9,-.9],...M(["c",.06,.06,.2,"#222",.75,1.2,.35,"x"]),["b",.3,.4,.25,"#4f5f33",-.35,1.78,-.25],["s",.14,"#d9b38c",-.35,2.08,-.25],["s",.17,"#3d4a26",-.35,2.13,-.25]]);
+ return{G,T,mounts:[[0,1.15,1.9]],ws:1,top:2.3,len:3.2}}
+function jetB(c1,c2,k){const[L,sp,sw,fi,ca,nz]=k,G=new THREE.Group(),T=new THREE.Group(),fl=[];
+ ad(G,[["c",.14,.45,L,c1,0,.5,0,"x"],["c",0,.14,L*.26,c2,0,.5,L/2+L*.13,"x"],...M(["b",.38,.42,1.6,c2,.52,.4,.5]),["b",.5,.14,2.2,c2,0,.8,-L*.2]]);
+ [-1,1].forEach(s=>{G.add(mk("b",sp/2,.07,1.8,c1,s*(sp/4+.3),.45,-.4,"",[0,s*sw,0]),mk("b",sp/4,.06,1,c2,s*(sp/8+.35),.45,-L*.4,"",[0,s*.5,0]),mk("c",.06,.06,1.1,"#cfd3d9",s*sp*.28,.3,-.2,"x"),mk("c",0,.06,.3,"#ff3b30",s*sp*.28,.3,.5,"x"))});
+ for(let i=0;i<fi;i++){const x=fi==1?0:(i?1:-1)*.5;G.add(mk("b",.07,1.1,1.2,c2,x,1.15,-L*.38,"",[0,0,fi==1?0:(i?-1:1)*ca]))}
+ for(let i=0;i<nz;i++){const x=nz==1?0:(i?1:-1)*.24;G.add(mk("c",.2,.26,.7,"#2b2f36",x,.5,-L/2-.1,"x"));const f=mk("c",.15,0,1.5,"#ffb347",x,.5,-L/2-.9,"xg");G.add(f);fl.push(f)}
+ const cp=mk("s",.32,"#8fd8ff",0,.85,L*.16,"");cp.scale.set(.9,.7,1.9);cp.material=GL;G.add(cp);
+ return{G,T,mounts:[[-.9,.35,L*.28],[.9,.35,L*.28]],ws:.8,top:1.6,len:L,tick:t=>fl.forEach(f=>f.scale.y=1+Math.random()*.5)}}
+function heliB(c1,c2,k){const[L,R,pods]=k,G=new THREE.Group(),T=new THREE.Group(),rot=new THREE.Group();
+ ad(G,[["b",1.3,1.2,L,c1,0,1.4,0],["c",.1,.3,L*.9,c1,0,1.6,-L*.95,"x"],["b",.06,.9,.5,c2,0,2,-L*1.4],...M(["b",.06,.06,L*.9,"#222",.6,.5,0]),...M(["b",.06,.5,.06,"#222",.6,.75,.5]),...M(["b",.06,.5,.06,"#222",.6,.75,-.5]),["b",.5,.3,.7,c2,0,2.1,-.2],...M(["c",.1,.1,.5,"#333",.25,2.15,-.9,"x"])]);
+ const cp=mk("s",.7,"#8fd8ff",0,1.55,L/2-.1,"");cp.scale.set(.9,.75,1.1);cp.material=GL;G.add(cp);
+ if(pods)ad(G,[["b",3,.08,.55,c2,0,1.25,.1],...M(["c",.14,.14,.9,"#3a3f46",1.3,1.1,.3,"x"])]);
+ rot.position.y=2.3;rot.add(mk("b",R,.04,.18,"#222",0,0,0),mk("b",.18,.04,R,"#222",0,0,0),mk("c",.12,.12,.16,"#444",0,0,0));G.add(rot);
+ const tr=mk("b",.04,.9,.08,"#222",.12,2,-L*1.4,"");G.add(tr);
+ return{G,T,mounts:pods?[[-1.3,1.1,.8],[1.3,1.1,.8]]:[[0,.9,L/2+.2]],ws:.9,top:2.5,len:L,tick:t=>{rot.rotation.y+=.7;tr.rotation.x+=.8}}}
+function infB(c1,c2,k){const v=k[0],G=new THREE.Group(),T=new THREE.Group(),legs=[];
+ ad(G,[["b",.55,.65,.3,c1,0,1.2,0],["b",.6,.4,.34,c2,0,1.3,0],["s",.17,"#d9b38c",0,1.75,0],["s",.2,c2,0,1.82,0],["b",.3,.06,.05,"#111",0,1.78,.18],["b",.4,.5,.2,"#3a3f2a",0,1.25,-.25],...M(["b",.22,.12,.34,"#1c1c1c",.14,.06,.06]),...M(["b",.12,.12,.55,c1,.34,1.2,.2,"",[-1.2,0,0]])]);
+ [-1,1].forEach(s=>{const l=mk("b",.2,.8,.22,"#3a3f2a",s*.14,.45,0,"");G.add(l);legs.push(l)});
+ if(v==1)ad(G,[["c",.2,.1,.5,"#4a5a2a",0,1.95,-.1],["b",.8,.06,.4,"#4a5a2a",0,1.45,-.2]]);
+ if(v==3)ad(G,[...M(["b",.3,.5,.12,"#4a4f3a",.35,1.45,0]),["b",.6,.2,.4,"#3a3f2a",0,1,-.1]]);
+ return{G,T,mounts:[[0,1.15,.55]],ws:.85,top:2.1,len:1,tick:t=>legs.forEach((l,i)=>l.rotation.x=Math.sin(t/6+i*3.14)*.4)}}
+function aaB(c1,c2,k){const v=k[0],G=new THREE.Group(),T=new THREE.Group(),dish=new THREE.Group();
+ ad(G,[["b",1.8,.5,4,"#3d4a2e",0,.7,0],["b",1.6,.9,1.1,c1,0,1.2,1.4],["b",1.3,.35,.05,"#6fd3ff",0,1.4,1.96,"g"],...[-1.4,0,1.4].flatMap(z=>M(["c",.4,.4,.35,"#1a1a1a",.95,.4,z,"z"])),["c",.6,.7,.4,c2,0,1.1,-.6]]);
+ ad(T,[["b",1.2,.6,1.6,c2,0,1.6,-.6],...[0,1,2,3].map(i=>v==0?["c",.05,.05,1.5,"#222",(i%2?1:-1)*.25,1.9+(i>1?.18:0),.5,"x"]:v==1?["b",.3,.3,.8,"#3a3f46",(i%2?1:-1)*.4,1.95+(i>1?.4:0),-.3]:["c",.18,.18,2,"#c9ccd2",(i%2?1:-1)*.35,2.1+(i>1?.45:0),-.5,"x"]),["b",.5,.5,.4,"#2a2f28",0,2.1,-1.2]]);
+ dish.position.set(0,2.5,-1.3);dish.add(mk("c",.5,.5,.06,"#cfd3d9",0,0,0,"x"),mk("c",.03,.03,.4,"#555",0,-.2,0));G.add(dish);
+ return{G,T,mounts:[[0,2.1,.4]],ws:1.05,top:3,len:4,tick:t=>dish.rotation.y+=.05}}
+const loadKey=()=>S.veh+"|"+S.tank+"|"+S.wp+"|"+(S.wlv[S.wp]||1)+"|"+JSON.stringify(S.up);
+function buildPlayer(cfg){cfg=cfg||{};const up=cfg.up||S.up,Vh=VEHS[cfg.veh??S.veh],K=cfg.skin||TANKS[S.tank],wi=cfg.wp??S.wp,Wp=WP[wi],lv=cfg.lv??(S.wlv[wi]||1),B={tank:tankB,jet:jetB,heli:heliB,inf:infB,aa:aaB}[Vh.t](K[1],K[2],Vh.k),R=new THREE.Group(),ws=[];
+ R.add(B.G,B.T);B.T.userData.bar=[];
+ const off=[[0],[-.35,.35],[-.55,0,.55]][up.multi];
+ B.mounts.forEach(([x,y,z])=>off.forEach(o=>{const w=wm(Wp,lv,up);w.position.set(x+o*(Vh.t=="jet"?.5:1),y,z);w.scale.setScalar(B.ws);w.userData.z0=z;B.T.add(w);B.T.userData.bar.push(w);ws.push(w)}));
+ if(up.arm>0){const sh=new THREE.Mesh(geo("shl",()=>new THREE.SphereGeometry(1,24,16)),AG("#7fd3ff",.05+.035*up.arm));sh.scale.set(2.2,1.6,B.len*.65+1);sh.position.y=1.1;sh.userData.keep=1;R.add(sh)}
+ for(let i=0;i<up.life;i++)R.add(mk("s",.07,"#ff3b30",-.5+i*.25,B.top,-B.len*.3,"g"));
+ if(up.coin>0)R.add(mk("s",.1+up.coin*.02,"#ffd23f",0,B.top+.15,-B.len*.3,"g"));
+ if(S.ch>=0&&!cfg.nochar&&!cfg.skin){const cm=charM(CHARS[S.ch]),pp={tank:[-.35,1.45,-.25,.5],jet:[0,.55,B.len*.16,.3],heli:[0,1.0,B.len/2-.5,.5],aa:[0,1.75,.5,.5],inf:[0,0,0,0]}[Vh.t];if(pp[3]){cm.position.set(pp[0],pp[1],pp[2]);cm.scale.setScalar(pp[3]);R.add(cm);ws.push({userData:{tk:t=>cm.userData.anim(t,0)}})}}
+ R.scale.setScalar(Vh.sc);R.rotation.y=Math.PI;
+ R.userData={tur:B.T,rec:0,fly:Vh.fly,tick:t=>{if(B.tick)B.tick(t);ws.forEach(w=>w.userData.tk&&w.userData.tk(t))}};
+ return R}
+function shoot(){const Wp=WP[S.wp],lv=S.wlv[S.wp]||1,dm=Wp.d*(1+.7*(lv-1))*(1+.25*S.up.pow)*(1+chb("dmg")),ox=[[0],[-6,6],[-9,0,9]][S.up.multi];
+ for(const x of ox)for(const a of Wp.pat){const an=yaw+a;bul.push({x:me.x+x,y:me.y-26,w:Wp.sz*5,h:Wp.sz*10,d:dm,vx:Math.sin(an)*Wp.sp,vy:-Math.cos(an)*Wp.sp,wi:S.wp,col:Wp.c,pr:Wp.pr+(lv>2?1:0),lv,last:null})}
+ fireT=Math.max(3,Math.round(Wp.r*(1-.08*(lv-1))*(1-chb("rate"))-S.up.rate*1.2));addBeam(me.x,me.y-24,yaw,-1,1.3+VEHS[S.veh].fly*.8)}
+let allies=null;
+function allyDraw(wx){if(!allies)allies=[0,1].map(()=>{const g=new THREE.Group(),r=mk("b",1.1,.04,.12,"#cfd3d9",0,.35,0);g.add(mk("s",.3,"#9ad0ff",0,0,0),r,mk("s",.1,"#7dff9a",0,0,.3,"g"));g.userData.rt=r;scene.add(g);return g});
+ const on=CLS[S.cls].ally;allies.forEach((g,i)=>{g.visible=!!on;g.position.set(wx+(i?3.2:-3.2),2.6+Math.sin(t/18+i*2)*.2,-1);g.userData.rt.rotation.y+=.7})}
+// پیش‌نمایش دایره‌ای فروشگاه
+const pr=new THREE.WebGLRenderer({canvas:$("pv"),antialias:true,alpha:true}),ps=new THREE.Scene(),pc=new THREE.PerspectiveCamera(32,1,.1,100),pg=new THREE.Group();
+pr.setPixelRatio(Math.min(window.devicePixelRatio||1,2));pr.setSize(150,150,false);pr.toneMapping=THREE.ACESFilmicToneMapping;pr.toneMappingExposure=1.2;
+const pl=new THREE.DirectionalLight(0xffffff,1.9);pl.position.set(5,8,6);ps.add(new THREE.HemisphereLight(0xffffff,0x445566,1.4),pl,pg);
+pc.position.set(0,3.4,10);pc.lookAt(0,1.3,0);
+const ped=new THREE.Mesh(new THREE.CylinderGeometry(3,3.3,.2,40),new THREE.MeshStandardMaterial({color:"#1b2236",metalness:.6,roughness:.3})),ring=new THREE.Mesh(new THREE.TorusGeometry(3.15,.07,8,48),new THREE.MeshBasicMaterial({color:"#7fd3ff"}));
+ped.position.y=-.1;ring.rotation.x=Math.PI/2;ring.position.y=.02;ps.add(ped,ring);
+let pm=null,pa=0;
+function pvUpdate(cfg){if(pm)pg.remove(pm);pm=buildPlayer(cfg);pg.add(pm);if(pcm)pg.remove(pcm);pcm=null;if(!cfg&&S.ch>=0){pcm=charM(CHARS[S.ch]);pcm.position.set(3.3,0,1.2);pcm.scale.setScalar(1.3);pg.add(pcm)}pa=1;pm.position.y=pm.userData.fly*.6;if(cfg)$("pvn").textContent=VEHS[cfg.veh].n+" · "+WP[cfg.wp].n;else pvName()}
+function pvDraw(){pg.rotation.y+=.012;if(pa>0)pa-=.035;const s=1+Math.max(0,pa)*.25;pg.scale.setScalar(s);ring.scale.setScalar(s);if(pm)pm.userData.tick(t);if(pcm)pcm.userData.anim(t,0);pr.render(ps,pc)}
+// ===== ۲۰۰ سلاح + ۵۰ بمب + پنل سازنده + رقابت =====
+const WC=[["all","همه"],["cannon","توپ"],["mg","تیربار"],["laser","لیزر"],["plasma","پلاسما"],["missile","موشک"],["rail","ریل‌گان"],["flame","شعله"],["ice","یخ"],["bolt","رعد"],["fantasy","فانتزی"]];
+const BK=[["blast","انفجاری","#ff8a3d",6,70,260,150,300],["cluster","خوشه‌ای","#ffd43b",4,55,240,170,450],["napalm","ناپالم","#ff4d1a",3,80,230,200,500],["nuke","اتمی","#fff3bf",40,230,300,900,3000],["emp","الکترومغناطیسی","#66d9e8",1,110,250,300,600],["freeze","یخ‌زا","#a5d8ff",2,100,250,260,650],["gravity","گرانشی","#b197fc",3,120,260,320,800],["chain","رعد زنجیره‌ای","#fff176",6,60,240,240,750],["laser","پرتو مداری","#ff3b5c",10,40,350,360,900],["plasma","پلاسمایی","#4dabf7",8,90,280,260,1000]];
+const TIER=["شهاب","صاعقه","هیولا","غول","آخرالزمان"],BC=[["all","همه"],...BK.map(b=>[b[0],b[1]])],ICB={blast:"💥",cluster:"🎆",napalm:"🔥",nuke:"☢️",emp:"⚡",freeze:"❄️",gravity:"🌀",chain:"🌩️",laser:"🔴",plasma:"🔵"};
+const BOMBS=[];BK.forEach(b=>TIER.forEach((tn,k)=>BOMBS.push({n:"بمب "+b[1]+" "+tn,k:b[0],c:b[2],d:+(b[3]*(1+k*.8)).toFixed(1),rad:Math.round(b[4]*(1+k*.18)),rg:b[5],cd:Math.round(b[6]*(1+k*.12)),p:Math.round(b[7]*(1+k*1.2))})));
+let wcat="all",bcat="all",bombs=[],zones=[],rings=[],flash=0,bombT=0;
+const chipsHtml=(L,cur,k)=>`<div class="chips">${L.map(([x,n])=>`<button class="chip${x==cur?" on":""}" data-${k}="${x}">${n}</button>`).join("")}</div>`;
+function bombCards(){return BOMBS.map((B,i)=>{if(bcat!="all"&&B.k!=bcat)return"";const o=S.ownB.includes(i),sel=S.bomb==i;return `<div class="cd${sel?" on":""}"><div class="ic">${ICB[B.k]}</div><b>${B.n}</b><div class="st">قدرت ${fa(B.d)} · شعاع ${fa(B.rad)}</div><div class="st">برد ${fa(B.rg)} · بازیابی ${fa(+(B.cd/60).toFixed(1))}ث</div><button class="buy" data-a="bmb" data-i="${i}" ${!o&&!can(B.p)?"disabled":""}>${sel?"✓ انتخاب شده":o?"انتخاب":"🪙 "+fa(B.p)}</button></div>`}).join("")}
+function dropBomb(){if(bombT>0)return;const B=BOMBS[S.bomb];bombT=Math.round(B.cd*(VEHS[S.veh].bm||1)*(1-chb("bomb")));bombs.push({x:me.x,y:me.y-20,vx:Math.sin(yaw)*5,vy:-Math.cos(yaw)*5,tr:B.rg/5,B});sfx("boom")}
+function explode(b){const B=b.B,x=b.x,y=b.y;rings.push({x,y,r:B.rad,l:30,c:B.c});
+ for(let i=0,n=GQ().fx*2;i<n;i++){const a=Math.random()*6.28,s=1+Math.random()*4;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:26,c:B.c})}
+ const all=(R,dm,fn)=>en.forEach(e=>{const d=Math.hypot(e.x-x,e.y-y);if(d<R+e.w/2){e.hp-=dm*(e.ei==20?.4:1)*(1-.5*Math.min(1,d/R));e.fl=5;if(fn)fn(e)}});
+ if(B.k=="cluster"){for(let i=0;i<5;i++){const sx=x+Math.cos(i*1.26)*B.rad*.7,sy=y+Math.sin(i*1.26)*B.rad*.7;rings.push({x:sx,y:sy,r:B.rad*.6,l:24,c:B.c});en.forEach(e=>{if(Math.hypot(e.x-sx,e.y-sy)<B.rad*.6+e.w/2){e.hp-=B.d;e.fl=5}})}}
+ else if(B.k=="napalm"){zones.push({x,y,r:B.rad,l:240,d:B.d*.04,c:B.c});all(B.rad,B.d)}
+ else if(B.k=="emp")all(B.rad,B.d,e=>e.stun=240);
+ else if(B.k=="freeze")all(B.rad,B.d,e=>e.slow=300);
+ else if(B.k=="gravity")all(B.rad*1.5,B.d,e=>{e.x+=(x-e.x)*.8;e.y+=(y-e.y)*.8});
+ else if(B.k=="chain"){let cur={x,y};const hs=new Set();for(let i=0;i<6;i++){let n=null,bd=1e9;en.forEach(e=>{const d=Math.hypot(e.x-cur.x,e.y-cur.y);if(!hs.has(e)&&d<bd){bd=d;n=e}});if(!n)break;hs.add(n);n.hp-=B.d;n.fl=5;rings.push({x:n.x,y:n.y,r:30,l:16,c:B.c});cur=n}}
+ else if(B.k=="laser")en.forEach(e=>{if(Math.abs(e.x-x)<B.rad){e.hp-=B.d;e.fl=5}});
+ else all(B.rad,B.d);
+ if(B.k=="nuke")flash=1;shk=12}
+const ringMk=()=>{const m=new THREE.Mesh(geo("rg",()=>new THREE.RingGeometry(.85,1,40)),AG("#ffffff",.5));m.rotation.x=-Math.PI/2;return m};
+const ringPlace=(m,r)=>{m.material=AG(r.c,Math.round(Math.min(1,r.l/30)*4)/5+.1);const s=r.r/10*(1.5-r.l/30*.9);m.scale.set(s,s,s);m.position.set(wX(r.x),.2,wZ(r.y))};
+const bombMk=()=>new THREE.Mesh(geo("bs",()=>new THREE.SphereGeometry(.35,12,8)),mat("#222"));
+const PRG=[],PBM=[];
+function drawBombs(){sync(PBL,beams.filter(b=>b.l>0),beamMk,beamPlace);sync(PBM,bombs,bombMk,(m,b)=>m.position.set(wX(b.x),2.2+VEHS[S.veh].fly*.5,wZ(b.y)));sync(PRG,rings.concat(zones.map(z=>({x:z.x,y:z.y,r:z.r,l:30,c:z.c}))),ringMk,ringPlace);$("fl").style.opacity=Math.max(0,flash);$("bm2").style.opacity=bombT>0?.45:1}
+// ----- پنل سازنده -----
+const norm=p=>({...def,...p,up:{...def.up,...p.up},set:{...def.set,...p.set},wlv:{...(p.wlv||{})}});
+let HIST=[];try{HIST=JSON.parse(localStorage.getItem("twh"))||[]}catch(e){}
+const snap=()=>{HIST.push(JSON.stringify(S));if(HIST.length>25)HIST.shift();try{localStorage.setItem("twh",JSON.stringify(HIST))}catch(e){}};
+function restore(j){S=norm(JSON.parse(j));INF=S.creator!==false;save();ptKey="";selStage(Math.min(20,S.cleared+1))}
+let rstArm=false;
+function openCr(){$("setv").hidden=true;$("crv").hidden=false;crUI()}
+function crUI(){$("crv").innerHTML=`<div class="sh"><button id="crx">بازگشت</button><span class="coins">🛠️ پنل سازنده</span><span></span></div><div class="cmm">${[["inf","سکهٔ بی‌نهایت: "+(INF?"روشن":"خاموش")],["unl","باز کردن همهٔ مراحل"],["all","باز کردن همهٔ آیتم‌ها و ارتقاها"],["stp","یک مرحله جلو (+۱)"],["stm","یک مرحله عقب (−۱)"],["und","↩ برگشت به آخرین وضعیت ("+fa(HIST.length)+" ذخیره)"],["rst",rstArm?"⚠️ دوباره بزن تا همه‌چیز پاک شود":"پاک کردن همه‌چیز و شروع از صفر"]].map(([k,n])=>`<button class="mbtn" data-k="${k}">${n}</button>`).join("")}</div>`}
+$("crv").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.id=="crx"?"crx":b.dataset.k;
+ if(k=="crx"){$("crv").hidden=true;$("setv").hidden=false;return}
+ if(k=="und"){if(!HIST.length)return;restore(HIST.pop());try{localStorage.setItem("twh",JSON.stringify(HIST))}catch(x){}crUI();return}
+ if(k=="rst"&&!rstArm){rstArm=true;crUI();return}
+ rstArm=false;snap();
+ if(k=="inf"){S.creator=!INF;INF=S.creator}
+ else if(k=="unl")S.cleared=20;
+ else if(k=="stp")S.cleared=Math.min(20,S.cleared+1);
+ else if(k=="stm")S.cleared=Math.max(0,S.cleared-1);
+ else if(k=="all"){S.ownV=VEHS.map((_,i)=>i);S.ownW=WP.map((_,i)=>i);WP.forEach((_,i)=>S.wlv[i]=3);S.ownB=BOMBS.map((_,i)=>i);S.ownT=TANKS.map((_,i)=>i);S.ownR=TERR.map((_,i)=>i);S.ownC=CLS.map((_,i)=>i);UPG.forEach(u=>S.up[u.k]=u.max);S.cleared=20}
+ else if(k=="rst")S=norm({creator:S.creator,user:S.user,set:{lang:S.set.lang,pv2:1,th2:1}});
+ save();ptKey="";selStage(Math.min(20,S.cleared+1));crUI()};
+// ----- رقابت (بازنویسی کامل) -----
+const TC=[["قرمز","#e03131","#8a1c1c"],["آبی","#1c7ed6","#0b3b73"],["زرد","#f2c230","#8a6b00"],["سبز","#2f9e44","#14501f"]],ZUP={pow:0,rate:0,multi:0,arm:0,life:0,coin:0};
+let CM={on:false,n:2,mode:"2f",pl:[],step:-1,bul:[],bm:[],fx:[],rg:[],cd:0,done:0,wins:[0,0,0,0]},cmtab="veh",cmw="all";
+const cmKeys={},beams=[],PBL=[];
+function addBeam(x,y,a,dir,h){beams.push({x,y,a,dir,h:h||1.3,l:8})}
+const beamMk=()=>new THREE.Mesh(geo("bl",()=>new THREE.BoxGeometry(.14,.14,7)),AG("#4dc3ff",.9));
+const beamPlace=(m,b)=>{const f=3.6;m.position.set(wX(b.x)+Math.sin(b.a)*f,b.h,wZ(b.y)+b.dir*Math.cos(b.a)*f);m.rotation.y=Math.atan2(Math.sin(b.a),b.dir*Math.cos(b.a));m.scale.set(1+b.l*.1,1+b.l*.1,1);m.material=AG("#4dc3ff",Math.round(b.l/8*4)/5+.15)};
+function pvHome(){const h=$("pvw");if(h){h.appendChild($("pv"));h.appendChild($("pvn"))}}
+const cmCfg=p=>({veh:p.veh,wp:p.wp,lv:3,skin:[0,p.t1,p.t2],up:ZUP});
+function cmOpen(){CM.step=-1;cmUI()}
+function cmUI(){const v=$("cmv"),og=v.querySelector(".grid"),st=og?og.scrollTop:0;pvHome();v.hidden=false;
+ if(CM.step<0){v.innerHTML=`<div class="sh"><button id="cback">بازگشت</button><span class="coins">⚔️ رقابت</span><span></span></div><div class="cmm"><button class="mbtn" data-m="2f">⚔️ دو نفره</button><button class="mbtn" data-m="4f">🔥 چهار نفره · هر کس برای خودش</button><button class="mbtn" data-m="4t">🛡️ چهار نفره · تیمی (۲ در ۲)</button></div>`;return}
+ const i=CM.step,T=TC[i],p=CM.pl[i],tabs=[["veh","وسیله"],["wp","سلاح"],["bm","بمب"]].map(([x,n])=>`<button class="tab${x==cmtab?" on":""}" data-t="${x}">${n}</button>`).join("");
+ let ch="",c="";
+ if(cmtab=="veh")c=VEHS.map((Vh,k)=>`<div class="cd${p.veh==k?" on":""}"><div class="ic">${ICV[Vh.t]}</div><b>${Vh.n}</b><button class="buy" data-a="v" data-i="${k}">${p.veh==k?"✓":"انتخاب"}</button></div>`).join("");
+ else if(cmtab=="wp"){ch=chipsHtml(WC,cmw,"w");c=WP.map((Wp,k)=>cmw!="all"&&Wp.t!=cmw?"":`<div class="cd${p.wp==k?" on":""}"><div class="ic">${ICW[Wp.t]}</div><b>${Wp.n}</b><button class="buy" data-a="w" data-i="${k}">${p.wp==k?"✓":"انتخاب"}</button></div>`).join("")}
+ else c=BOMBS.map((B,k)=>`<div class="cd${p.bomb==k?" on":""}"><div class="ic">${ICB[B.k]}</div><b>${B.n}</b><button class="buy" data-a="b" data-i="${k}">${p.bomb==k?"✓":"انتخاب"}</button></div>`).join("");
+ v.innerHTML=`<div class="sh"><button id="cback">بازگشت</button><div class="pvw" id="cpvh"></div><span class="coins" style="color:${T[1]}">${T[0]}<br>نفر ${fa(i+1)}</span></div><div class="tabs">${tabs}</div>${ch}<div class="grid">${c}</div><div class="row"><button class="go2 bt" id="cbot">${p.bot?"🤖 ربات":"🧑 انسان"}</button><button class="go2" id="cnext">${i==CM.n-1?"شروع رقابت ⚔️":"بعدی ◀"}</button></div>`;
+ $("cpvh").appendChild($("pv"));$("cpvh").appendChild($("pvn"));pvUpdate(cmCfg(p));
+ const g2=v.querySelector(".grid");if(g2)g2.scrollTop=st}
+$("cmv").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(b.id=="cback"){if(CM.step>0){CM.step--;cmUI()}else{pvHome();$("cmv").hidden=true}return}
+ if(d.m){CM.mode=d.m;CM.n=d.m=="2f"?2:4;CM.pl=TC.slice(0,CM.n).map((T,i)=>({i,t1:T[1],t2:T[2],veh:0,wp:0,bomb:0,bot:false,team:d.m=="4t"?(i==0||i==2?0:1):i}));CM.wins=[0,0,0,0];CM.step=0;cmtab="veh";cmUI();return}
+ if(b.id=="cnext"){if(CM.step<CM.n-1){CM.step++;cmtab="veh";cmUI()}else{pvHome();cmStart()}return}
+ if(b.id=="cbot"){CM.pl[CM.step].bot=!CM.pl[CM.step].bot;cmUI();return}
+ const p=CM.pl[CM.step];
+ if(d.t)cmtab=d.t;else if(d.w)cmw=d.w;else if(d.a=="v")p.veh=+d.i;else if(d.a=="w")p.wp=+d.i;else if(d.a=="b")p.bomb=+d.i;
+ cmUI()};
+function cmStart(){$("cmv").hidden=true;demo=false;reset();CM.on=true;cmRound();$("app").classList.add("play","pvp");paused=false;["bar","title"].forEach(i=>$(i).hidden=true);["ctl","fb","aim","vm","cm","bm2"].forEach(i=>$(i).hidden=true);$("pb").hidden=false;fit()}
+function cmRound(){CM.done=0;CM.bul=[];CM.bm=[];CM.fx=[];CM.rg=[];CM.cd=180;$("cmw").hidden=true;$("cdn").hidden=false;
+ CM.pl.forEach(p=>{if(p.m)scene.remove(p.m)});
+ const n=CM.n,pos=n==2?[[W/2,52,1],[W/2,H-52,-1]]:[[W*.27,52,1],[W*.27,H-52,-1],[W*.73,52,1],[W*.73,H-52,-1]];
+ CM.pl.forEach((p,i)=>{const [x,y,dir]=pos[i],V2=VEHS[p.veh],hp=40+V2.hp*8;Object.assign(p,{x,y,tx:x,dir,w:34,h:40,hp,mhp:hp,alive:true,fire:false,cdf:0,bt:0,fl:0,rec:0,stun:0,pid:null,fid:null,sp:V2.sp,ai:0});
+  p.m=buildPlayer(cmCfg(p));p.m.rotation.y=dir>0?0:Math.PI;const rg=new THREE.Mesh(geo("tring",()=>new THREE.RingGeometry(2.1,2.6,32)),AG(p.t1,.9));rg.rotation.x=-Math.PI/2;rg.position.y=.15;rg.userData.keep=1;p.m.add(rg);scene.add(p.m)});
+ $("cmc").innerHTML=CM.pl.map((p,i)=>{const top=p.dir>0,half=n==4,x0=half?(i<2?0:50):0,w=half?50:100;return `<div class="cz" style="${top?"top":"bottom"}:env(safe-area-inset-${top?"top":"bottom"},0px);left:${x0}%;width:${w}%;--c:${p.t1}"><div class="hpb"><i id="hp${i}"></i></div>${p.bot?`<div class="cmz bot">🤖 ${TC[i][0]}</div>`:`<div class="cmz" data-k="m" data-p="${i}">◀ ${TC[i][0]} ▶</div><button class="cfb" data-k="f" data-p="${i}">🔥</button><button class="cbm" data-k="b" data-p="${i}">💣</button>`}</div>`}).join("");
+ if(CM.pr)scene.remove(CM.pr);CM.pr=buildPerim();if(CM.pr)scene.add(CM.pr);
+ $("cmc").hidden=false}
+function cmEnd(){if(!CM.on)return;CM.on=false;if(CM.pr){scene.remove(CM.pr);CM.pr=null}CM.pl.forEach(p=>{if(p.m)scene.remove(p.m);p.m=null});$("cmc").hidden=true;$("cdn").hidden=true;$("cmw").hidden=true;$("app").classList.remove("pvp");pvHome()}
+$("cmc").addEventListener("pointerdown",e=>{const el=e.target.closest("[data-p]");if(!el||!CM.on)return;const p=CM.pl[+el.dataset.p],k=el.dataset.k;if(!p||!p.alive||p.bot)return;
+ if(k=="m"){p.pid=e.pointerId;p.px=e.clientX;p.tx0=p.x;el.setPointerCapture(e.pointerId)}else if(k=="f"){p.fire=true;p.fid=e.pointerId;el.setPointerCapture(e.pointerId)}else if(k=="b")cmBomb(p)});
+$("cmc").addEventListener("pointermove",e=>{for(const p of CM.pl)if(p.pid===e.pointerId)p.tx=Math.max(20,Math.min(W-20,p.tx0+(e.clientX-p.px)/innerWidth*W*1.6))});
+const cmUp=e=>CM.pl.forEach(p=>{if(p.pid===e.pointerId)p.pid=null;if(p.fid===e.pointerId){p.fire=false;p.fid=null}});
+$("cmc").addEventListener("pointerup",cmUp);$("cmc").addEventListener("pointercancel",cmUp);
+addEventListener("keydown",e=>{cmKeys[e.key]=true});addEventListener("keyup",e=>{cmKeys[e.key]=false});
+$("cmw").onclick=e=>{const id=e.target.id;if(id=="cwb")toMenu();else if(id=="cwn")cmRound();else if(id=="cwp"){cmEnd();cmOpen()}};
+$("cmp").onclick=cmOpen;
+$("bm2").addEventListener("pointerdown",()=>{if(!demo&&!paused&&!CM.on)dropBomb()});
+function cmShoot(p){const Wp=WP[p.wp],dm=Wp.d*2.4;for(const a of Wp.pat)CM.bul.push({x:p.x,y:p.y+p.dir*26,w:Wp.sz*5,h:Wp.sz*10,d:dm,vx:Math.sin(a)*Wp.sp,vy:p.dir*Math.cos(a)*Wp.sp,wi:p.wp,col:Wp.c,pr:Wp.pr+1,lv:3,last:null,team:p.team,o:p.i});p.cdf=Math.max(3,Math.round(Wp.r*.84));p.rec=.35;addBeam(p.x,p.y+p.dir*20,0,p.dir,VEHS[p.veh].fly*.8+1.3);sfx("shoot")}
+function cmBomb(p){if(!CM.on||CM.cd>0||!p.alive||p.bt>0||p.stun>0)return;const B=BOMBS[p.bomb];p.bt=Math.round(B.cd*(VEHS[p.veh].bm||1));CM.bm.push({x:p.x,y:p.y+p.dir*20,vx:0,vy:p.dir*5,tr:B.rg/5,B,team:p.team});sfx("boom")}
+function cmBoom(b){const B=b.B;CM.rg.push({x:b.x,y:b.y,r:B.rad,l:30,c:B.c});for(let i=0,n=GQ().fx*2;i<n;i++){const a=Math.random()*6.28,s=1+Math.random()*4;CM.fx.push({x:b.x,y:b.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:26,c:B.c})}
+ CM.pl.forEach(p=>{const d=Math.hypot(p.x-b.x,p.y-b.y);if(p.alive&&p.team!==b.team&&d<B.rad+p.w/2){p.hp-=B.d*(B.k=="nuke"?1:3)*(1-.4*Math.min(1,d/B.rad));p.fl=6;if(B.k=="freeze"||B.k=="emp")p.stun=120}})}
+function cmAI(p){let tg=null,bd=1e9;CM.pl.forEach(q=>{if(q.alive&&q.team!==p.team){const d=Math.abs(q.y-p.y)+Math.abs(q.x-p.x)*.3;if(d<bd){bd=d;tg=q}}});if(!tg)return;
+ if(--p.ai<=0){p.ai=25+Math.random()*30;p.tx=Math.max(20,Math.min(W-20,tg.x+(Math.random()-.5)*50))}
+ p.fire=Math.abs(tg.x-p.x)<30;if(Math.random()<.004)cmBomb(p)}
+function cmUpdate(){t++;
+ if(CM.cd>0){CM.cd--;const n=Math.ceil(CM.cd/60);$("cdn").textContent=n>0?fa(n):"";if(CM.cd==0)$("cdn").hidden=true;return}
+ CM.pl.forEach((p,i)=>{if(!p.alive)return;if(p.cdf>0)p.cdf--;if(p.bt>0)p.bt--;if(p.stun>0){p.stun--;return}
+  if(p.bot)cmAI(p);else if(i<2){const L=i==0?"a":"ArrowLeft",R2=i==0?"d":"ArrowRight",F=i==0?"w":"ArrowUp",Bm=i==0?"q":"ArrowDown";if(cmKeys[L])p.tx=Math.max(20,p.tx-6);if(cmKeys[R2])p.tx=Math.min(W-20,p.tx+6);if(cmKeys[F])p.fire=true;else if(!p.fid)p.fire=false;if(cmKeys[Bm])cmBomb(p)}
+  p.x+=(p.tx-p.x)*.22*p.sp;p.x=Math.max(20,Math.min(W-20,p.x));if(p.fire&&p.cdf<=0)cmShoot(p)});
+ CM.bul.forEach(b=>{b.x+=b.vx;b.y+=b.vy});
+ for(const b of CM.bul)for(const p of CM.pl)if(!b.x0&&p.alive&&p.team!==b.team&&b.last!==p&&hit(p,b)){p.hp-=b.d;p.fl=5;b.last=p;if(b.pr>0)b.pr--;else b.x0=1}
+ CM.bul=CM.bul.filter(b=>!b.x0&&b.y>-60&&b.y<H+60&&b.x>-40&&b.x<W+40);
+ CM.bm.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.tr--});CM.bm=CM.bm.filter(b=>{if(b.tr<=0){cmBoom(b);return false}return true});
+ CM.pl.forEach((p,i)=>{if(p.alive&&p.hp<=0){p.alive=false;p.fire=false;for(let k=0;k<20;k++)CM.fx.push({x:p.x,y:p.y,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,l:28,c:k%2?"#ff8a3d":"#ffd43b"});sfx("boom")}const el=$("hp"+i);if(el)el.style.width=Math.max(0,p.hp/p.mhp*100)+"%"});
+ CM.fx.forEach(f=>{f.x+=f.vx;f.y+=f.vy;f.l--});CM.fx=CM.fx.filter(f=>f.l>0);CM.rg.forEach(r=>r.l--);CM.rg=CM.rg.filter(r=>r.l>0);beams.forEach(b=>b.l--);
+ const alive=[...new Set(CM.pl.filter(p=>p.alive).map(p=>p.team))];
+ if(alive.length<=1&&!CM.done){CM.done=1;const wt=alive[0],tm=CM.mode=="4t",nm=tm?(wt==0?"قرمز و زرد":"آبی و سبز"):(TC[wt]||TC[0])[0],col=tm?TC[wt==0?0:1][1]:(TC[wt]||TC[0])[1];if(alive.length)CM.wins[wt]++;
+  const sc=tm?`قرمز و زرد ${fa(CM.wins[0])} : ${fa(CM.wins[1])} آبی و سبز`:CM.pl.map((p,i)=>`<span style="color:${p.t1}">${TC[i][0]} ${fa(CM.wins[i])}</span>`).join(" · ");
+  $("cmw").innerHTML=(alive.length?`<h2 style="color:${col}">${tm?"تیم":"نفر"} ${nm} برنده شد! 🏆</h2>`:`<h2>مساوی!</h2>`)+`<div class="sc">${sc}</div><button id="cwn">دور بعد ⚔️</button><button id="cwp">انتخاب دوباره</button><button id="cwb">بازگشت به منو</button>`;$("cmw").hidden=false}}
+function cmDraw(){if(curT!=terrKey())setTerr();
+ if(ptank)ptank.visible=false;aimG.visible=false;IN.visible=INJ.visible=INH.visible=INF2.visible=INA.visible=false;if(allies)allies.forEach(g=>g.visible=false);
+ const asp=cam.aspect||.6,th=Math.tan(55*Math.PI/360),dist=Math.max(22/(asp*th),27/th)*1.03;
+ if(cam.fov!=55){cam.fov=55;cam.updateProjectionMatrix()}
+ tp.set(0,dist,-20.8+dist*.1);tl.set(0,0,-20.8);cam.position.lerp(tp,.25);lk.lerp(tl,.3);cam.lookAt(lk);
+ sun.position.set(14,40,-10);sun.target.position.set(0,0,-20);
+ CM.pl.forEach(p=>{const m=p.m;if(!m)return;const u=m.userData;m.visible=p.alive;m.position.set(wX(p.x),(u.fly||0)+(u.fly?Math.sin(t/20)*.12:0),wZ(p.y));if(p.fl>0)p.fl--;m.scale.setScalar(VEHS[p.veh].sc*(1+p.fl*.02));if(u.tick)u.tick(t);p.rec*=.8;u.tur.userData.bar.forEach(w=>w.position.z=w.userData.z0-p.rec)});
+ sync(PB,CM.bul,()=>{const m=new THREE.Mesh(geo("pb",()=>new THREE.CylinderGeometry(.08,.08,1,8)),mat("#ffe27a",1));m.rotation.x=Math.PI/2;return m},(m,b)=>{const q=WT[WP[b.wi].t],r=q[0]*1.7;m.scale.set(r,q[1]*1.5,r);m.position.set(wX(b.x),1.4,wZ(b.y));m.material=mat(b.col,1)});
+ sync(PE,[],()=>new THREE.Mesh(geo("eb",()=>new THREE.SphereGeometry(.22,10,8)),mat("#ff7a4a",1)),()=>{});
+ sync(PF,CM.fx,()=>new THREE.Mesh(geo("fx",()=>new THREE.SphereGeometry(.16,8,6)),mat("#ff8a3d",1)),(m,p)=>{m.material=mat(p.c,1);m.position.set(wX(p.x),.8+(26-p.l)*.05,wZ(p.y));m.scale.setScalar(p.l/18+.2)});
+ sync(PRG,CM.rg,ringMk,ringPlace);sync(PBM,CM.bm,bombMk,(m,b)=>m.position.set(wX(b.x),2.4,wZ(b.y)));
+ sync(PBL,beams.filter(b=>b.l>0),beamMk,beamPlace);
+ renderer.render(scene,cam)}
+// ===== تم‌های تاریخی، شخصیت‌ها، ورود از در، دست‌های اول‌شخص =====
+const hsl=(h,s,l)=>`hsl(${h},${s}%,${l}%)`;
+const GRP=["همه","روم","یونان و مدیترانه","مصر و خاور نزدیک","آسیا","اروپا","قارهٔ آمریکا","جنگ‌های بزرگ"];
+const CIV=[
+["روم باستان","",0,2,1,35],["جمهوری روم","",0,2,1,12],["امپراتوری روم","",0,2,1,45],["عصر ژولیوس سزار","",0,2,1,8],["لژیون‌های رومی","",4,2,1,20],["گلادیاتورهای کلوسئوم","",0,2,1,28],["پمپئی","",0,2,1,30],["روم شرقی (بیزانس)","",6,0,1,225],
+["یونان باستان","",0,0,2,205],["آتن","",0,0,2,195],["اسپارت","",0,0,2,15],["اسکندر مقدونی","",0,0,2,48],["کارتاژ","",3,1,2,160],["فنیقیان","",3,2,2,175],
+["مصر باستان","",2,1,3,42],["مصر کلئوپاترا","",2,1,3,52],["بابل","",3,1,3,33],["آشور","",3,0,3,26],["سومر","",3,0,3,38],["هیتی‌ها","",3,0,3,22],
+["چین هان","",5,1,4,8],["چین تانگ","",5,0,4,46],["مغولان","",7,1,4,85],["ساموراییان ژاپن","",9,2,4,150],["هند موریا","",3,1,4,24],
+["وایکینگ‌ها","",7,2,5,210],["قرون وسطی","",4,2,5,230],["جنگ‌های صلیبی","",4,2,5,215],["سلت‌ها","",8,0,5,120],["رنسانس ایتالیا","",0,2,5,28],["فرانسهٔ ناپلئونی","",0,3,5,225],["بریتانیای ویکتوریایی","",4,3,5,200],["عثمانیان","",6,3,5,175],
+["آزتک‌ها","",3,0,6,100],["مایاها","",3,1,6,130],["اینکاها","",3,0,6,55],["غرب وحشی","",4,3,6,30],
+["جنگ جهانی اول","",4,4,7,90],["جنگ جهانی دوم","",4,4,7,80]];
+const EPI=["آغاز شکوه","اوج قدرت","نبرد بزرگ","عصر زرین"],THM=[];
+CIV.forEach((c,ci)=>EPI.forEach((e,k)=>THM.push({n:c[0]+" · "+e,ci,cur:c[1],st:c[2],sd:c[3],g:c[4],p:[10,20,35,50][k],h:(c[5]+k*9)%360,k})));
+const terrKey=()=>S.terr+"_"+S.thm;
+function themeT(){if(S.thm<0)return null;const h=THM[S.thm];return[h.n,hsl(h.h,34,50+h.k*2),hsl(h.h,30,32),0,hsl((h.h+30)%360,60,60)]}
+function pillar(st,c1,c2,ac){const G=new THREE.Group(),a=(...p)=>G.add(mk(...p));
+ if(st==0){a("c",.5,.55,5,c1,0,2.5,0);a("b",1.4,.4,1.4,c2,0,5.2,0);a("b",1.2,.35,1.2,c2,0,.18,0)}
+ else if(st==1){a("c",.55,.6,6,c1,0,3,0);a("b",1.8,.5,1.2,c2,0,6.2,0);a("b",.4,.9,.4,c2,.6,6.9,0,"",[0,0,.4]);a("b",.4,.9,.4,c2,-.6,6.9,0,"",[0,0,-.4])}
+ else if(st==2){a("b",1,5,1,c1,0,2.5,0);a("c",0,.7,1.2,ac,0,5.6,0)}
+ else if(st==3){a("c",.6,2.2,3,c1,0,1.5,0);a("b",1.4,.4,1.4,c2,0,3.2,0);a("s",.3,ac,0,3.6,0,"g")}
+ else if(st==4){a("c",1,1.1,5,c1,0,2.5,0);a("c",1.3,1,.5,c2,0,5.2,0);a("c",0,1.2,1.4,ac,0,6.2,0)}
+ else if(st==5){for(let i=0;i<3;i++){a("b",1.8-i*.4,1,1.8-i*.4,c1,0,.5+i*1.4,0);a("c",0,1.3-i*.3,.5,ac,0,1.15+i*1.4,0)}}
+ else if(st==6){a("c",.4,.5,5,c1,0,2.5,0);a("c",.7,.7,.2,c2,0,3.8,0);a("s",.55,ac,0,5.4,0);a("c",0,.05,1,c2,0,6.2,0)}
+ else if(st==7){for(let i=0;i<4;i++)a("b",1.1,1,1.1,i%2?c1:c2,0,.5+i,0);a("b",2.2,.3,.3,ac,0,3.3,0)}
+ else if(st==8){a("b",.8,3.5,.8,c1,-1.1,1.75,0);a("b",.8,3.5,.8,c1,1.1,1.75,0);a("b",3.2,.7,1,c2,0,3.8,0)}
+ else{a("c",.2,.2,4,ac,-1.2,2,0);a("c",.2,.2,4,ac,1.2,2,0);a("b",3.4,.3,.4,ac,0,3.9,0);a("b",3.8,.25,.4,c2,0,3.5,0)}
+ return G}
+function trooper(kd,c1,c2){const G=new THREE.Group(),a=(...p)=>G.add(mk(...p));
+ a("b",.22,.7,.24,"#3a3a3a",-.14,.35,0);a("b",.22,.7,.24,"#3a3a3a",.14,.35,0);a("b",.6,.7,.34,c1,0,1.05,0);a("b",.66,.2,.38,c2,0,.75,0);a("s",.2,"#d9b38c",0,1.62,0);a("b",.14,.6,.14,c1,-.4,1,.1);a("b",.14,.6,.14,c1,.4,1,.1);
+ if(kd==0){a("s",.23,c2,0,1.7,0);a("b",.04,1.8,.04,"#8a6b3a",.5,1.2,.3);a("c",0,.07,.3,"#cfd3d9",.5,2.2,.3);a("c",.4,.4,.05,c2,-.45,1.1,.2,"x")}
+ else if(kd==1){a("s",.21,c2,0,1.72,0);a("b",.05,1.3,.05,"#6b4a2a",-.5,1.1,.25);a("b",.02,1.2,.02,"#ddd",-.5,1.1,.25)}
+ else if(kd==2){a("c",.2,.24,.3,c2,0,1.72,0);a("b",.06,1.1,.04,"#dfe9ff",.5,1.1,.3);a("c",.35,.35,.05,c2,-.45,1.1,.2,"x")}
+ else if(kd==3){a("c",.32,.2,.14,"#222",0,1.82,0);a("b",.06,.06,1.6,"#6b4a2a",.45,1.1,.4);a("b",.06,.2,.06,"#999",.45,1.1,1.1)}
+ else{a("s",.23,"#4a5a2a",0,1.7,0);a("b",.06,.08,1.1,"#222",.4,1.1,.4)}
+ G.scale.setScalar(1.35);return G}
+function buildPerim(){if(S.thm<0)return null;const h=THM[S.thm],c1=hsl(h.h,30,55),c2=hsl(h.h,40,38),ac=hsl((h.h+30)%360,65,62),G=new THREE.Group(),st=GQ().sh?7:11,add=(m,x,z,ry)=>{m.position.set(x,0,z);m.rotation.y=ry||0;G.add(m)};
+ for(let z=-46;z<=6;z+=st){add(pillar(h.st,c1,c2,ac),-21.5,z);add(pillar(h.st,c1,c2,ac),21.5,z);add(trooper(h.sd,c2,ac),-19.6,z+st/2,Math.PI/2);add(trooper(h.sd,c2,ac),19.6,z+st/2,-Math.PI/2)}
+ for(let x=-13;x<=13;x+=st){add(pillar(h.st,c1,c2,ac),x,-47);add(pillar(h.st,c1,c2,ac),x,7);add(trooper(h.sd,c2,ac),x+st/2,-45,0);add(trooper(h.sd,c2,ac),x+st/2,5,Math.PI)}
+ tagVis(G,"w");return G}
+function themeProps(){if(S.thm<0)return;const h=THM[S.thm],c1=hsl(h.h,30,55),c2=hsl(h.h,40,38),ac=hsl((h.h+30)%360,65,62),n=GQ().decor>20?10:6;
+ for(let i=0;i<n;i++){[-1,1].forEach(sd=>{const g=new THREE.Group();g.add(pillar(h.st,c1,c2,ac));const s=trooper(h.sd,c2,ac);s.position.set(-sd*2.2,0,3.5);s.rotation.y=sd>0?-Math.PI/2:Math.PI/2;g.add(s);g.position.set(sd*21.5,0,0);g.userData.z0=i*80/n+(sd>0?4:0);scene.add(g);props.push(g)})}}
+// ---- شخصیت‌ها ----
+const NAMES=["کاوه","آرش","بهرام","سیاوش","ایرج","بیژن","گیو","توس","فریدون","زال","رستم","سهراب","اسفندیار","منوچهر","کیخسرو","آذر","مهتاب","شیرین","گلنار","مهسا","پرنیان","آیدا","رخشان","ستاره","نسیم","تهمینه"];
+const ARCH=[["پرنده‌مرد پولادین","#b3262e","#e0b43a","#6fd3ff",4,0,0,5,"dmg","🦾"],["سپردار بیدار","#1c4f9c","#d9d9e0","#ffffff",4,0,0,3,"arm","🛡️"],["تندرو برق‌پا","#d6a400","#8a1c1c","#fff176",1,0,1,0,"rate","⚡"],["غول سنگی خشمگین","#4f7a3a","#3a2f6b","#b6ff6b",5,0,0,4,"hp","💪"],["ساحر ستارگان","#5a2da0","#2b1b5a","#ffd6ff",3,1,0,2,"bomb","🔮"],["رعدافکن آسمان","#4a5568","#c0c8d8","#7ad7ff",2,1,0,9,"dmg","🔨"],["شبگرد سایه","#1a1a24","#3a3a4a","#ff3b3b",3,1,1,0,"rate","🌑"],["شمشیرزن طوفان","#1d4d6e","#f0f4f8","#7fe6ff",1,0,0,1,"dmg","🗡️"],["نینجای باد","#22252b","#5a1c1c","#ff8a3d",3,0,1,7,"rate","🥷"],["بانوی آذرخش","#c0392b","#f2c230","#fff3a0",2,1,0,0,"bomb","🌩️"],["جنگجوی ققنوس","#a8321c","#f6a21e","#ffd96b",2,0,0,6,"hp","🔥"],["ربات پیشگام","#8a93a3","#2f5d8a","#4dc3ff",4,0,0,0,"arm","🤖"],["شکارچی اژدها","#3b5d3a","#8a6b3a","#ffcf6b",3,1,0,8,"dmg","🐉"],["کماندار ماه","#2a3f6a","#c6d4f0","#dfe9ff",2,1,0,8,"rate","🌙"],["تکاور خاموش","#3b4a3a","#222222","#5eff8a",4,0,1,0,"dmg","🎯"],["نگهبان یخ","#4a8cc2","#e8f6ff","#bfe8ff",2,1,0,2,"arm","❄️"],["شعله‌ران","#7a1c10","#ff7a1c","#ffb347",1,0,0,4,"dmg","☄️"],["بانوی زمرد","#1f7a4a","#d8f2c0","#69ff9a",2,1,0,2,"hp","🌿"],["پهلوان ایرانی","#8a5a2a","#c0392b","#ffd23f",0,0,0,4,"hp","🏋️"],["سرباز آینده","#2b3a55","#4dc3ff","#4dc3ff",4,0,0,0,"coin","🛰️"],["خلبان ستاره‌ای","#e0701c","#2b2f3a","#ffffff",4,0,0,5,"bomb","✈️"],["جادوگر شب","#2a1a4a","#7048e8","#c77dff",3,1,0,2,"coin","🧙"],["غول‌کش","#5a5a66","#8a1c1c","#ff5a5a",5,0,0,1,"dmg","⚔️"],["ابرقهرمان خورشید","#d98a12","#f6e27a","#fff3a0",2,1,0,6,"coin","☀️"],["دختر دریا","#1a7a9a","#8ee8e0","#aef7ff",2,1,0,8,"bomb","🌊"]];
+const BT={dmg:"قدرت شلیک",rate:"سرعت شلیک",hp:"جان",bomb:"بازیابی بمب",coin:"سکهٔ بیشتر",arm:"استقامت"};
+const CHARS=[];ARCH.forEach((A,a)=>{for(let k=0;k<10;k++){const t=A[8],v=t=="hp"?1+Math.round(k*.4):t=="arm"?+(.5+.3*k).toFixed(1):+(.05+.03*k).toFixed(2);CHARS.push({n:NAMES[(a*3+k*7)%26]+"، "+A[0],a,k,b:{t,v},p:150*(k+1)+a*40})}});
+const chb=t=>S.ch>=0&&CHARS[S.ch].b.t==t?CHARS[S.ch].b.v:0;
+function charM(ch){const A=ARCH[ch.a],suit=A[1],s2=A[2],em=A[3],G=new THREE.Group(),L=[],Ar=[],add=(...p)=>G.add(mk(...p));
+ const lim=(x,hw)=>{const g=new THREE.Group();g.position.set(x,hw,0);return g};
+ [-1,1].forEach(s=>{const lg=lim(s*.14,.95);lg.add(mk("b",.22,.8,.26,s2,0,-.45,0),mk("b",.24,.16,.36,"#1a1a1a",0,-.88,.05));G.add(lg);L.push(lg);
+  const ag=lim(s*.4,1.72);ag.add(mk("b",.15,.6,.15,suit,0,-.3,0),mk("s",.1,ch.k>6&&A[7]==4?em:"#d9b38c",0,-.65,.02,ch.k>6?"g":""));G.add(ag);Ar.push(ag)});
+ add("b",.58,.72,.32,suit,0,1.38,0);add("b",.3,.3,.02,em,0,1.5,.17,"g");add("b",.5,.18,.34,s2,0,1.06,0);add("s",.17,suit,-.36,1.72,0);add("s",.17,suit,.36,1.72,0);add("b",.12,.14,.12,"#d9b38c",0,1.8,0);add("s",.2,"#e0b090",0,1.98,0);add("b",.05,.04,.02,"#111",-.07,2,.19);add("b",.05,.04,.02,"#111",.07,2,.19);
+ if(A[6])add("b",.34,.1,.24,"#111",0,2.02,.04);
+ const hc=A[4]==4||A[4]==3?s2:em;
+ if(A[4]==1)for(let i=0;i<5;i++)add("c",0,.08,.34,hc,(i-2)*.08,2.22,0,"",[0,0,(i-2)*.25]);
+ else if(A[4]==2){add("s",.22,hc,0,2.04,-.03);add("b",.34,.7,.12,hc,0,1.72,-.2)}
+ else if(A[4]==3){add("s",.25,s2,0,2.02,-.02);add("b",.4,.5,.3,s2,0,1.78,-.05)}
+ else if(A[4]==4){add("s",.24,suit,0,2.04,0);add("b",.3,.08,.04,"#6fd3ff",0,2,.22,"g")}
+ else if(A[4]==5)for(let i=0;i<4;i++)add("b",.06,.14,.14,em,0,2.26,-.1+i*.08);
+ if(A[5])add("b",.62,1.1,.05,em,0,1.25,-.22,"",[.12,0,0]),add("b",.5,.95,.04,s2,0,1.22,-.26,"",[.12,0,0]);
+ switch(A[7]){
+  case 1:Ar[1].add(mk("b",.07,1.3,.03,"#dfe9ff",0,-.9,.25,"g"),mk("b",.2,.05,.08,"#c9a227",0,-.55,.25));break;
+  case 2:Ar[1].add(mk("c",.04,.04,1.8,"#6b4a2a",0,-.5,.1),mk("s",.14,em,0,.45,.1,"g"));break;
+  case 3:Ar[0].add(mk("c",.45,.45,.06,suit,-.15,-.4,.2,"x"),mk("c",.2,.2,.07,em,-.15,-.4,.22,"xg"));break;
+  case 4:Ar.forEach(a=>a.add(mk("s",.17,em,0,-.66,.02,"g")));break;
+  case 5:add("c",.14,.14,.7,"#555",-.15,1.5,-.3);add("c",.14,.14,.7,"#555",.15,1.5,-.3);add("c",.1,0,.6,"#ffb347",-.15,.95,-.3,"g");add("c",.1,0,.6,"#ffb347",.15,.95,-.3,"g");break;
+  case 6:add("b",1.5,.08,.5,em,-.9,1.9,-.3,"g",[0,.4,.4]);add("b",1.5,.08,.5,em,.9,1.9,-.3,"g",[0,-.4,-.4]);break;
+  case 7:Ar.forEach(a=>a.add(mk("b",.04,.5,.02,"#dfe9ff",0,-.95,.15,"g")));break;
+  case 8:Ar[0].add(mk("b",.04,1.4,.04,"#6b4a2a",0,-.5,.2),mk("b",.01,1.4,.01,"#fff",.05,-.5,.2));break;
+  case 9:Ar[1].add(mk("b",.5,.3,.3,"#777",0,-1.1,.2),mk("b",.07,1.1,.07,"#6b4a2a",0,-.65,.2));break}
+ G.userData.anim=(t,walk)=>{const w=walk?Math.sin(t*.25)*.7:0;L[0].rotation.x=w;L[1].rotation.x=-w;Ar[0].rotation.x=-w*.8;Ar[1].rotation.x=w*.8+(walk?0:-.3);G.position.y=walk?Math.abs(Math.sin(t*.25))*.06:Math.sin(t*.06)*.01};
+ return G}
+let pcm=null,intro=0,introM=null,fpK=-2;
+const hand2=hand.clone();hand2.position.set(-.3,-.28,-.5);IN.add(hand2);
+function fpChar(){if(S.ch<0||fpK==S.ch)return;fpK=S.ch;const A=ARCH[CHARS[S.ch].a];[hand,hand2,...extraHands].forEach(h=>{h.children.forEach((m,i)=>{if(i<3)m.material=mat(i==0?"#e0b090":i==1?A[2]:A[1])})})}
+function introDraw(wx){if(intro>0&&S.ch>=0){if(!introM){introM=charM(CHARS[S.ch]);scene.add(introM)}const u=1-intro/150,v=Math.max(0,(u-.7)/.3);const x=u<=.7?wx-10+u/.7*8.4:wx-1.6+v*1.2;introM.position.set(x,v*1.9,.8);introM.rotation.y=Math.PI/2;introM.scale.setScalar(1.3*(1-v*.8));introM.userData.anim(t*1.4,u<.7)}else if(introM){scene.remove(introM);introM=null}}
+function chCards(){return CHARS.map((c,i)=>{if(chcat!=="all"&&c.a!=chcat)return"";const A=ARCH[c.a],o=S.ownCh.includes(i),sel=S.ch==i;return `<div class="cd${sel?" on":""}"><div class="ic">${A[9]}</div><b>${c.n}</b><div class="st">${BT[c.b.t]} ${c.b.t=="hp"?"+"+fa(c.b.v):c.b.t=="arm"?"+"+fa(c.b.v):"+"+fa(Math.round(c.b.v*100))+"٪"}</div><button class="buy" data-a="chr" data-i="${i}" ${!o&&!canG(chGem(c))?"disabled":""}>${sel?"✓ انتخاب شده":o?"انتخاب":"💎 "+fa(chGem(c))}</button></div>`}).join("")}
+function thCards(){return THM.map((h,i)=>{if(thcat!=0&&h.g!=thcat)return"";const o=S.ownH.includes(i),sel=S.thm==i;return `<div class="cd${sel?" on":""}"><div class="sw" style="background:linear-gradient(135deg,${hsl(h.h,34,52)},${hsl(h.h,30,30)})"></div><b>${h.n}</b><button class="buy" data-a="thm" data-i="${i}" ${!o&&!canG(h.p)?"disabled":""}>${sel?"✓ انتخاب شده":o?"انتخاب":"💎 "+fa(h.p)}</button></div>`}).join("")}
+let chcat="all",thcat=0;
+function mkSky(top,bot){const c=document.createElement("canvas");c.width=4;c.height=256;const x=c.getContext("2d"),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,top);g.addColorStop(.6,bot);g.addColorStop(1,bot);x.fillStyle=g;x.fillRect(0,0,4,256);return new THREE.CanvasTexture(c)}
+const GM=new THREE.MeshStandardMaterial({roughness:.95,metalness:0});
+function setTerr(){curT=terrKey();const ti=S.terr,T=themeT()||TERR[ti],dark=S.thm<0&&[3,4,7].includes(ti),q=GQ();
+ skyT=mkSky(new THREE.Color(SKY[ti]).multiplyScalar(dark?.6:.75).getStyle(),SKY[ti]);scene.fog=new THREE.Fog(SKY[ti],90,240);
+ hemi.color.set(SKY[ti]);hemi.groundColor.set(T[2]);hemi.intensity=dark?.6:.95;sun.intensity=dark?.6:1.15;
+ renderer.shadowMap.enabled=!!q.sh;sun.castShadow=!!q.sh;if(q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+ const c=document.createElement("canvas");c.width=c.height=512;const x=c.getContext("2d");x.fillStyle=T[1];x.fillRect(0,0,512,512);
+ for(let i=0;i<70;i++){x.fillStyle=i%2?T[2]:T[4];x.globalAlpha=.16;x.beginPath();x.arc(Math.random()*512,Math.random()*512,10+Math.random()*40,0,7);x.fill()}
+ for(let i=0;i<2600;i++){x.fillStyle=i%3?T[2]:"#fff";x.globalAlpha=.09;x.fillRect(Math.random()*512,Math.random()*512,2+Math.random()*3,2+Math.random()*3)}
+ const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(7,12);tx.anisotropy=8;GM.map=tx;GM.needsUpdate=true;
+ if(!ground){ground=new THREE.Mesh(new THREE.PlaneGeometry(160,260),GM);ground.rotation.x=-Math.PI/2;ground.position.z=-60;ground.receiveShadow=true;ground.userData.ground=1;scene.add(ground)}
+ props.concat(mount).forEach(p=>scene.remove(p));props=[];mount=[];
+ for(let i=0,n=q.decor;i<n;i++){const k=i%3,G=new THREE.Group();
+  if(k==0)G.add(mk("c",.15,.2,1.2,"#4a3622",0,.6,0),mk("c",0,1,2,T[4],0,2,0),mk("c",0,.8,1.5,T[4],0,3,0));
+  else if(k==1){const r=new THREE.Mesh(geo("rk",()=>new THREE.DodecahedronGeometry(1,0)),mat(T[2]));r.scale.set(1.2,.8,1);r.position.y=.6;r.castShadow=true;G.add(r)}
+  else if(dark){const r=new THREE.Mesh(geo("cr",()=>new THREE.OctahedronGeometry(.8,0)),mat(T[4],1));r.scale.y=2;r.position.y=1;G.add(r)}
+  else{const b=mk("s",1,T[4],0,.5,0);b.scale.y=.7;G.add(b)}
+  G.position.set((i%2?1:-1)*(21+Math.random()*34),0,0);G.userData.z0=Math.random()*80;G.scale.setScalar(.8+Math.random()*1.3);scene.add(G);props.push(G)}
+ for(let i=0;i<16;i++){const m=new THREE.Mesh(geo("mt",()=>new THREE.ConeGeometry(1,1,7)),mat(new THREE.Color(T[2]).lerp(new THREE.Color(SKY[ti]),.45).getStyle())),h=10+Math.random()*16;m.scale.set(14+Math.random()*14,h,14+Math.random()*14);m.position.set(-115+i*15+Math.random()*6,h/2,-135-Math.random()*20);scene.add(m);mount.push(m)}
+ themeProps();scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});applyVis()}
+function sync(P,arr,make,place){while(P.length<arr.length){const m=make();scene.add(m);P.push(m)}for(let i=0;i<P.length;i++){const m=P[i];if(i<arr.length){m.visible=true;place(m,arr[i])}else m.visible=false}}
+const wX=x=>(x-W/2)/10,wZ=y=>(y-(H-52))/10;
+function draw(){if(CM.on){cmDraw();return}
+ if(curT!=terrKey())setTerr();
+ const v=S.set.vis,mode=demo?0:S.set.cam,fp=mode==2,wx=wX(me.x);
+ const key=loadKey();if(key!=ptKey){if(ptank)scene.remove(ptank);ptank=buildPlayer();scene.add(ptank);ptKey=key;tagVis(ptank,"p")}
+ const u=ptank.userData,T=u.tur;ptank.visible=!fp;ptank.position.x=wx;ptank.position.y=(u.fly||0)+(u.fly?Math.sin(t/20)*.12:0);ptank.rotation.z=u.fly?-jx*.35:0;if(u.tick)u.tick(t);u.rec*=.8;if(jf&&!fp)u.rec=.35;T.rotation.y=-yaw;T.userData.bar.forEach(b=>b.position.z=b.userData.z0-u.rec);
+ aimG.visible=!fp&&!demo;aimG.position.set(wx,1.2,-3);aimG.rotation.y=-yaw;
+ const vt=VEHS[S.veh].t;IN.visible=fp&&vt=="tank";INJ.visible=fp&&vt=="jet";INH.visible=fp&&vt=="heli";INF2.visible=fp&&vt=="inf";INA.visible=fp&&vt=="aa";if(fp)fpChar();
+ if(fp&&vt=="tank"){needles.forEach((n,i)=>n.rotation.y=Math.sin(t/30+i*1.7)*.9+(i==0?jx:0));levers.forEach((l,i)=>l.rotation.z=(i?-1:1)*jx*.3+Math.sin(t/25+i)*.03);wheel.rotation.z=yaw*6;sol.position.y=-.4+Math.sin(t/50)*.012;
+  hand.position.set(.3+(Math.random()-.5)*shk*.004,-.28+(Math.random()-.5)*shk*.003,-.5+shk*.006);redL.visible=lives<=1&&t%30<15;lamp.intensity=.9+shk*.12;
+  if(jf){const c=cas.find(m=>!m.visible);if(c){c.visible=true;c.position.set(.2,-.12,-.5);c.userData.v=[.008+Math.random()*.01,.02,.004+Math.random()*.008]}}
+  cas.forEach(c=>{if(c.visible){const q=c.userData.v;c.position.x+=q[0];c.position.y+=q[1];c.position.z+=q[2];q[1]-=.002;c.rotation.z+=.3;if(c.position.y<-.5)c.visible=false}})}
+ if(fp&&vt!="tank")fpOther(vt,u,wx);
+ jf=0;
+ if(fp){tp.set(wx,1.85+(vt=="jet"||vt=="heli"?(u.fly||0)*.5:0)+Math.sin(t/7)*.012,.6);tl.set(wx+Math.sin(yaw)*30,1.8,.6-Math.cos(yaw)*30)}
+ else if(mode==1){tp.set(wx*.9,4.6,7.4);tl.set(wx,1.5,-14)}
+ else{tp.set(wx*.6,9.5,12.5);tl.set(wx*.6,.5,-16)}
+ cam.position.lerp(tp,.2);lk.lerp(tl,.25);cam.lookAt(lk);
+ if(fp){cam.position.x+=(Math.random()-.5)*shk*.008;cam.position.y+=(Math.random()-.5)*shk*.008}
+ const fv=fp?85:62;if(cam.fov!=fv){cam.fov=fv;cam.updateProjectionMatrix()}
+ sun.position.set(wx+12,28,12);sun.target.position.set(wx,0,-12);
+ shk*=.8;
+ let bs=0,L=0,R=0;cam.updateMatrixWorld();
+ en.forEach(e=>{const m=e.m3;m.position.set(wX(e.x),e.air?0:Math.abs(Math.sin(t/8+e.ph))*.04,wZ(e.y));m.visible=!e.inv;if(e.fl>0)e.fl--;if(e.fl2>0)e.fl2--;m.scale.setScalar(m.userData.s*(1+e.fl*.03));m.userData.sp.forEach(s=>s.rotation.y+=.6);e.mk.scale.setScalar(1+(e.fl2||0)*.12+Math.sin(t/6)*.1);if(e.ei==20)bs=e.hp/e.m;
+  if(!demo&&e.y>0){pv.set(wX(e.x),1.5,wZ(e.y)).project(cam);if(pv.z>1||pv.x<-1.04)L=1;else if(pv.x>1.04)R=1}});
+ $("il").style.opacity=L;$("ir").style.opacity=R;
+ sync(PB,bul,()=>{const m=new THREE.Mesh(geo("pb",()=>new THREE.CylinderGeometry(.08,.08,1,8)),mat("#ffe27a",1));m.rotation.x=Math.PI/2;return m},(m,b)=>{const q=WT[WP[b.wi].t],r=q[0]*(1+(b.lv-1)*.35);m.scale.set(r,q[1]*(1+(b.lv-1)*.25),r);m.position.set(wX(b.x),1.25+VEHS[S.veh].fly*.8,wZ(b.y));m.material=v==3?HOT:mat(b.col,1)});
+ sync(PE,eb,()=>new THREE.Mesh(geo("eb",()=>new THREE.SphereGeometry(.22,10,8)),mat("#ff7a4a",1)),(m,b)=>{m.material=v==3?HOT:mat(b.col,1);m.position.set(wX(b.x),1.3,wZ(b.y));m.scale.setScalar((b.big?1.7:1)*(Math.hypot(b.x-me.x,b.y-me.y)<190?1.5:1))});
+ sync(PF,fx,()=>new THREE.Mesh(geo("fx",()=>new THREE.SphereGeometry(.16,8,6)),mat("#ff8a3d",1)),(m,p)=>{m.material=v==3?HOT:mat(p.c,1);m.position.set(wX(p.x),.8+(26-p.l)*.05,wZ(p.y));m.scale.setScalar(p.l/18+.2)});
+ introDraw(wx);allyDraw(wx);drawBombs();props.forEach(p=>p.position.z=((p.userData.z0+t*.18)%80)-62);
+ GM.map.offset.y=t*.0083;
+ const nvOn=!demo&&v>=2;if(nvOn!==pn){pn=nvOn;$("nv").hidden=!nvOn}$("vl").hidden=demo||v==0;if(demo)cv.className="";else cv.className=v==2?"nvf":"";
+ if((fp&&!demo)!==pf){pf=fp&&!demo;$("xh").hidden=!pf}
+ const bv=bs>0;$("bb").hidden=!bv;if(bv)$("bb").firstChild.style.width=bs*100+"%";
+ renderer.render(scene,cam)}
+let last=0,acc=0;function loop(n){acc+=Math.min(n-last,100);last=n;while(acc>=16.67){if(!paused){if(CM.on)cmUpdate();else if(intro>0)intro--;else update()}acc-=16.67}if($("shopv").hidden&&$("setv").hidden&&$("crv").hidden)draw();if((!$("shopv").hidden&&view=="items")||!$("cmv").hidden)pvDraw();requestAnimationFrame(loop)}
+
+function buildMap(){let h="";for(let i=1;i<=20;i++){const lk=i>S.cleared+1;h+=`<button class="nd${i==stage?" on":""}${i<=S.cleared?" dn":""}" data-n="${i}" ${lk?"disabled":""}>${lk?"🔒":fa(i)}</button>`}const nd=$("nodes");nd.innerHTML=h;$("rkb").innerHTML="🎖<br>"+RK[rk()];const on=nd.querySelector(".on");if(on)nd.scrollLeft=on.offsetLeft-nd.clientWidth/2+on.offsetWidth/2}
+function selStage(n){stage=n;D=stageD(n);if(demo)reset();buildMap()}
+$("nodes").onclick=e=>{const b=e.target.closest(".nd");if(b&&!b.disabled)selStage(+b.dataset.n)};
+
+function brief(n){let q=ENM[n-1],txt="دشمن تازهٔ این مرحله: "+q[0]+"\n\n💪 نقطهٔ قوت:\n"+q[9]+"\n\n🎯 نقطهٔ ضعف:\n"+q[10]+(n==1?"\n\n🎮 راهنما: دکمهٔ «شلیک» را نگه دار و برای چرخاندن برج، روی سمت راست صفحه بکش.":"")+(n==20?"\n\n👑 غول آخر: "+BOSS[0]+"\n"+BOSS[9]+"\n"+BOSS[10]:""),bt=$("bt"),bn=$("bn"),bg=$("bg");txt=I8(txt);let i=0;
+ bt.textContent="";bn.hidden=true;bg.hidden=true;$("brief").hidden=false;clearInterval(bTimer);
+ const fin=()=>{clearInterval(bTimer);bt.textContent=txt;bn.innerHTML="مرحلهٔ "+fa(n)+"<br>"+NM[n-1];bn.hidden=false;bg.hidden=false};
+ bTimer=setInterval(()=>{bt.textContent=txt.slice(0,++i);if(i>=txt.length)fin()},45);
+ $("brief").onclick=()=>{if(bn.hidden)fin()}}
+$("bg").onclick=e=>{e.stopPropagation();$("brief").hidden=true;paused=false;gap=50;intro=(S.ch>=0&&S.set.cam!=2)?150:0;$("pb").hidden=false;$("cm").hidden=false;$("vm").hidden=false;showCtl()};
+let splashOn=false;
+function begin(){if(splashOn)return;splashOn=true;const sp=$("splash");sp.hidden=false;const bar=sp.querySelector(".sb i");bar.style.animation="none";void bar.offsetWidth;bar.style.animation="";setTimeout(()=>{sp.hidden=true;splashOn=false;begin0()},3000)}
+function begin0(){demo=false;tx=null;reset();$("res").hidden=true;$("app").classList.add("play");paused=true;["pb","cm","vm","ctl","fb","aim","bm2"].forEach(i=>$(i).hidden=true);fit();brief(stage)}
+function toMenu(msg){cmEnd();demo=true;paused=false;clearInterval(bTimer);$("brief").hidden=true;$("pmenu").hidden=true;save();$("app").classList.remove("play");["pb","cm","vm","ctl","jb","fb","aim","bm2"].forEach(i=>$(i).hidden=true);jx=0;keys={};if(msg){$("res").innerHTML=msg;$("res").hidden=false}else $("res").hidden=true;fit();reset();buildMap()}
+function showCtl(){const m=S.set.ctl;$("ctl").dataset.m=m;const off=demo||paused;$("ctl").hidden=off||m!="btn";$("fb").hidden=off;$("aim").hidden=off;$("bm2").hidden=off}
+$("pb").onclick=()=>{paused=true;keys={};jx=0;jend();$("pb").hidden=true;$("cm").hidden=true;$("vm").hidden=true;$("fb").hidden=true;$("aim").hidden=true;$("bm2").hidden=true;$("ctl").hidden=true;fireHeld=false;$("pmenu").hidden=false};
+$("pr").onclick=()=>{paused=false;$("pmenu").hidden=true;$("pb").hidden=false;$("cm").hidden=false;$("vm").hidden=false;showCtl()};
+$("ps").onclick=()=>{setFrom="pause";$("pmenu").hidden=true;$("setv").hidden=false;sett()};
+$("px").onclick=()=>toMenu();
+$("cm").onclick=()=>{S.set.cam=(S.set.cam+1)%3;save()};
+$("vm").onclick=()=>{S.set.vis=(S.set.vis+1)%4;save();applyVis()};
+$("gear").onclick=()=>{setFrom="menu";$("setv").hidden=false;sett()};
+function sett(){sett0();$("setv").insertAdjacentHTML("beforeend",'<div class="sr"><button class="opt" id="crb">🛠️ پنل سازنده</button></div>')}
+function sett0(){const row=(t,k,L)=>`<div class="sr"><b>${t}</b><div class="opts">${L.map((n,i)=>{const v=Array.isArray(n)?n[0]:i,nm=Array.isArray(n)?n[1]:n;return `<button class="opt${S.set[k]==v?" on":""}" data-k="${k}" data-v="${v}">${nm}</button>`}).join("")}</div></div>`;
+ $("setv").innerHTML=`<div class="sh"><button id="sback">بازگشت</button><span class="coins">تنظیمات</span></div>`+profileHtml()+row("زبان","lang",LANGS)+row("موسیقی","music",["خاموش","کم","متوسط","زیاد"])+row("صدای بازی","sfx",["خاموش","کم","متوسط","زیاد"])+row("گرافیک","gfx",["پایین","متوسط","زیاد"])+row("دوربین","cam",["کلاسیک","نزدیک","اول‌شخص"])+row("دید","vis",["عادی","اشعهٔ ایکس","دید در شب","حرارتی"])+row("کنترل","ctl",[["drag","کشیدن انگشت"],["btn","دکمه‌ها"],["joy","جوی‌استیک"]])}
+$("setv").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id=="usave"){saveName();return}if(b.id=="ucopy"){copyCode();return}if(b.id=="crb"){openCr();return}if(b.id=="sback"){$("setv").hidden=true;if(setFrom=="pause")$("pmenu").hidden=false;return}const k=b.dataset.k;S.set[k]=(k=="ctl"||k=="lang")?b.dataset.v:+b.dataset.v;save();applyVol();if(k=="gfx")fit();if(k=="vis")applyVis();if(k=="lang")setLang();sett()};
+const hold=(id,key)=>{const b=$(id);b.addEventListener("pointerdown",e=>{keys[key]=true;b.setPointerCapture(e.pointerId)});["pointerup","pointercancel"].forEach(v=>b.addEventListener(v,()=>keys[key]=false))};
+hold("bl","ArrowLeft");hold("br","ArrowRight");
+addEventListener("pointerdown",e=>{au();startMusic();zapAt(e.clientX,e.clientY);const b=e.target.closest&&e.target.closest("button");if(b&&!b.classList.contains("cb"))sfx("click")},true);
+addEventListener("keydown",e=>{if(e.key=="Escape"&&!demo&&!paused)$("pb").click();if((e.key=="b"||e.key=="B")&&!demo&&!paused&&!CM.on)dropBomb()});
+$("go").onclick=begin;
+$("shop").onclick=()=>{view="home";$("shopv").hidden=false;shop();claim()};
+
+let tab="up",vcat="all";
+const TABS=[["up","ارتقا"],["vh","وسیله"],["wp","سلاح"],["bm","بمب"],["ch","شخصیت"],["th","تم"],["cl","کلاس"],["tk","رنگ"],["tr","زمین"]],VC=[["all","همه"],["tank","تانک"],["jet","جنگنده"],["heli","هلی‌کوپتر"],["inf","پیاده"],["aa","پدافند"]];
+const chGem=c=>Math.max(5,Math.round(c.p/30)),canG=p=>INF||S.gems>=p,payG=p=>{if(INF)return true;if(S.gems<p)return false;S.gems-=p;return true},can=p=>INF||S.coins>=p,pay=p=>{if(INF)return true;if(S.coins<p)return false;S.coins-=p;return true};
+function pvName(){const Vh=VEHS[S.veh],Wp=WP[S.wp];$("pvn").textContent=Vh.n+" · "+Wp.n+" "+"★".repeat(S.wlv[S.wp]||1)}
+function shopItems(keep){const og=$("shopv").querySelector(".grid"),st=keep&&og?og.scrollTop:0;
+ const tabs=TABS.map(([x,n])=>`<button class="tab${x==tab?" on":""}" data-t="${x}">${n}</button>`).join("");
+ let ch="",c="";
+ if(tab=="up")c=UPG.map(u=>{const l=S.up[u.k],mx=l>=u.max,p=u.base*(l+1);return `<div class="cd"><div class="ic">${u.i}</div><b>${u.n}</b><div class="pips">${"●".repeat(l)}${"○".repeat(u.max-l)}</div><button class="buy" data-a="up" data-k="${u.k}" ${mx||!can(p)?"disabled":""}>${mx?"کامل":"🪙 "+fa(p)}</button></div>`}).join("");
+ else if(tab=="vh"){ch=`<div class="chips">${VC.map(([x,n])=>`<button class="chip${x==vcat?" on":""}" data-c="${x}">${n}</button>`).join("")}</div>`;
+  c=VEHS.map((Vh,i)=>({Vh,i})).filter(o=>vcat=="all"||o.Vh.t==vcat).map(({Vh,i})=>{const o=S.ownV.includes(i),lk=false,sel=S.veh==i;return `<div class="cd${sel?" on":""}"><div class="ic">${ICV[Vh.t]}</div><b>${Vh.n}</b><div class="st">سرعت ×${fa(Vh.sp)} · جان +${fa(Vh.hp)}</div><button class="buy" data-a="veh" data-i="${i}" ${lk||(!o&&!can(Vh.p))?"disabled":""}>${sel?"✓ انتخاب شده":o?"انتخاب":lk?"🔒 "+RK[Vh.r]:"🪙 "+fa(Vh.p)}</button></div>`}).join("")}
+ else if(tab=="wp")c=WP.map((Wp,i)=>{if(wcat!="all"&&Wp.t!=wcat)return"";const o=S.ownW.includes(i),lv=S.wlv[i]||0,sel=S.wp==i,up=Math.round(Wp.p*.6*(lv||1)+200);return `<div class="cd${sel?" on":""}"><div class="ic">${ICW[Wp.t]}</div><b>${Wp.n}</b><div class="pips">${"★".repeat(lv)}${"☆".repeat(3-lv)}</div><div class="st">قدرت ${fa(Wp.d)} · سرعت ${fa(Math.round(60/Wp.r))}</div><button class="buy" data-a="wsel" data-i="${i}" ${!o&&!can(Wp.p)?"disabled":""}>${sel?"✓ انتخاب شده":o?"انتخاب":"🪙 "+fa(Wp.p)}</button>${o&&lv<3?`<button class="buy" data-a="wup" data-i="${i}" ${can(up)?"":"disabled"}>ارتقا ⭐${fa(lv+1)} · 🪙 ${fa(up)}</button>`:lv>=3?`<div class="st">✨ اسطوره‌ای</div>`:""}</div>`}).join("");
+ else if(tab=="bm")c=bombCards();else if(tab=="ch")c=chCards();else if(tab=="th")c=thCards();else if(tab=="cl")c=CLS.map((q,i)=>{const o=S.ownC.includes(i),sel=S.cls==i;return `<div class="cd${sel?" on":""}"><div class="ic">🎖️</div><b>${q.n}</b><div class="st">${q.d}</div><button class="buy" data-a="cls" data-i="${i}" ${!o&&!can(q.p)?"disabled":""}>${sel?"✓ انتخاب شده":o?"انتخاب":"🪙 "+fa(q.p)}</button></div>`}).join("");
+ else{const t1=tab=="tk",L=t1?TANKS:TERR,own=t1?S.ownT:S.ownR,sel=t1?S.tank:S.terr;
+  c=L.map((x,i)=>{const o=own.includes(i),lk=false;return `<div class="cd${sel==i?" on":""}"><div class="sw" style="background:linear-gradient(135deg,${x[1]},${x[2]})"></div><b>${x[0]}</b><button class="buy" data-a="it" data-i="${i}" ${lk||(!o&&!can(x[3]))?"disabled":""}>${lk?"🔒 "+RK[x.r]:sel==i?"✓ انتخاب شده":o?"انتخاب":"🪙 "+fa(x[3])}</button></div>`}).join("")}
+ if(tab=="wp")ch=chipsHtml(WC,wcat,"w");if(tab=="bm")ch=chipsHtml(BC,bcat,"b");if(tab=="ch")ch=chipsHtml([["all","همه"],...ARCH.map((A,a)=>[a,A[9]+" "+A[0]])],chcat,"x");if(tab=="th")ch=chipsHtml(GRP.map((g,i)=>[i,g]),thcat,"y");
+ 
+ $("shopc").innerHTML=`<div class="vt">${TI[tab]||""} ${(TABS.find(t=>t[0]==tab)||[0,""])[1]}</div>${ch}<div class="grid">${c}</div>`;
+ $("shopv").querySelector(".grid").scrollTop=st;pvName()}
+$("shopv").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;if(shopNav(b))return;
+ if(b.id=="back"){$("shopv").hidden=true;return}
+ const d=b.dataset;let keep=true;if(!d.t&&!d.c&&!d.w&&!d.b&&d.x===undefined&&d.y===undefined)snap();
+ if(d.t){tab=d.t;keep=false}
+ else if(d.c){vcat=d.c;keep=false}else if(d.w){wcat=d.w;keep=false}else if(d.b){bcat=d.b;keep=false}else if(d.x!==undefined){chcat=d.x=="all"?"all":+d.x;keep=false}else if(d.y!==undefined){thcat=+d.y;keep=false}
+ else if(d.a=="up"){const u=UPG.find(x=>x.k==d.k),p=u.base*(S.up[u.k]+1);if(S.up[u.k]>=u.max||!pay(p))return;S.up[u.k]++}
+ else if(d.a=="veh"){const i=+d.i,Vh=VEHS[i];if(false)return;if(!S.ownV.includes(i)){if(!pay(Vh.p))return;S.ownV.push(i)}S.veh=i}
+ else if(d.a=="wsel"){const i=+d.i;if(!S.ownW.includes(i)){if(!pay(WP[i].p))return;S.ownW.push(i);S.wlv[i]=1}S.wp=i}
+ else if(d.a=="wup"){const i=+d.i,lv=S.wlv[i]||1;if(lv>=3||!pay(Math.round(WP[i].p*.6*lv+200)))return;S.wlv[i]=lv+1;S.wp=i}
+ else if(d.a=="bmb"){const i=+d.i;if(!S.ownB.includes(i)){if(!pay(BOMBS[i].p))return;S.ownB.push(i)}S.bomb=i}else if(d.a=="chr"){const i=+d.i;if(!S.ownCh.includes(i)){if(!payG(chGem(CHARS[i])))return;S.ownCh.push(i)}S.ch=i;fpK=-2}else if(d.a=="thm"){const i=+d.i,h=THM[i];if(!S.ownH.includes(i)){if(!payG(h.p))return;S.ownH.push(i)}S.thm=S.thm==i?-1:i}else if(d.a=="cls"){const i=+d.i;if(!S.ownC.includes(i)){if(!pay(CLS[i].p))return;S.ownC.push(i)}S.cls=i}
+ else{const i=+d.i,t1=tab=="tk",own=t1?S.ownT:S.ownR,x=(t1?TANKS:TERR)[i];if(false)return;if(!own.includes(i)){if(!pay(x[3]))return;own.push(i)}if(t1)S.tank=i;else S.terr=i}
+ save();shop(keep);try{if(!d.t&&!d.c&&!d.w&&!d.b&&d.x===undefined&&d.y===undefined)sfx("buy")}catch(x){}try{pvUpdate()}catch(x){}};
+addEventListener("keydown",e=>{keys[e.key]=true;if(e.key.startsWith("Arrow"))e.preventDefault()});
+addEventListener("keyup",e=>keys[e.key]=false);
+const pos=e=>{const r=cv.getBoundingClientRect();return Math.max(0,Math.min(W,(e.clientX-r.left)/r.width*W))};
+let did=null,dpx=0,dtx=0,aid=null,apx=0;
+cv.addEventListener("pointerdown",e=>{if(demo||paused)return;if(S.set.ctl=="drag"){did=e.pointerId;dpx=e.clientX;dtx=me.x;tx=me.x}else if(S.set.ctl=="joy")jstart(e)});
+cv.addEventListener("pointermove",e=>{if(demo||paused)return;if(S.set.ctl=="drag"&&did===e.pointerId){const r=cv.getBoundingClientRect();tx=dtx+(e.clientX-dpx)/r.width*W*1.4}if(S.set.ctl=="joy"&&jid===e.pointerId)jmove(e)});
+const aimEl=$("aim"),fbEl=$("fb");
+aimEl.addEventListener("pointerdown",e=>{aid=e.pointerId;apx=e.clientX;aimEl.setPointerCapture(e.pointerId)});
+aimEl.addEventListener("pointermove",e=>{if(aid===e.pointerId){yaw=Math.max(-.7,Math.min(.7,yaw+(e.clientX-apx)/innerWidth*2.4));apx=e.clientX}});
+["pointerup","pointercancel"].forEach(v=>aimEl.addEventListener(v,()=>{aid=null}));
+fbEl.addEventListener("pointerdown",e=>{fireHeld=true;fbEl.setPointerCapture(e.pointerId)});
+["pointerup","pointercancel"].forEach(v=>fbEl.addEventListener(v,()=>{fireHeld=false}));
+addEventListener("pointerup",e=>{if(did===e.pointerId){did=null;tx=null}if(jid===e.pointerId)jend()});
+addEventListener("resize",fit);
+reset();selStage(Math.min(20,S.cleared+1));fit();requestAnimationFrame(loop);
+
+// ===================== v3 =====================
+// برای فعال‌شدن پرداخت آنلاین، آدرس سرور پرداخت را اینجا بگذار (فایل server.js را ببین). خالی = پرداخت غیرفعال، بازی آفلاین کامل کار می‌کند.
+const API_BASE="";
+const LANGS=[["fa","فارسی"],["en","English"],["ar","العربية"]];
+let view="home",gft={kind:"coins",pack:-1,code:""},_tt=0;
+const TI={up:"⬆️",vh:"🚀",wp:"🔫",bm:"💣",ch:"🦸",th:"🏛️",cl:"🎖️",tk:"🎨",tr:"🗺️"};
+const PACKS=[[500,50000],[1000,100000],[12000,599000]];
+const coinSvg='<svg viewBox="0 0 64 64"><defs><radialGradient id="cg" cx="35%" cy="30%"><stop offset="0" stop-color="#fff6b0"/><stop offset=".6" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8740a"/></radialGradient></defs><circle cx="32" cy="32" r="29" fill="url(#cg)" stroke="#8a5a06" stroke-width="3"/><circle cx="32" cy="32" r="21" fill="none" stroke="#b8740a" stroke-width="2.5"/><path d="M32 18l4.2 8.6 9.4 1.3-6.8 6.6 1.6 9.4-8.4-4.5-8.4 4.5 1.6-9.4-6.8-6.6 9.4-1.3z" fill="#fff3b0" stroke="#b8740a" stroke-width="1.5"/></svg>';
+const gemSvg='<svg viewBox="0 0 64 64"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9f2ff"/><stop offset=".5" stop-color="#4dc3ff"/><stop offset="1" stop-color="#1b6fd1"/></linearGradient></defs><path d="M16 10h32l12 16-28 30L4 26z" fill="url(#gg)" stroke="#0e3d85" stroke-width="3" stroke-linejoin="round"/><path d="M4 26h56M22 10l-6 16 16 30M42 10l6 16-16 30" fill="none" stroke="#e6fbff" stroke-opacity=".75" stroke-width="2"/></svg>';
+const tomanTxt=n=>S.set.lang=="fa"&&n%1000==0?fa(n/1000)+" هزار تومان":fa(n)+" تومان";
+const discPct=(c,p)=>Math.round((1-p/(c*100))*100);
+function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(_tt);_tt=setTimeout(()=>t.hidden=true,3400)}
+function updUsr(){$("usr").textContent="👤 "+S.user.name+" · "+S.user.code}
+function profileHtml(){return `<div class="sr prof"><b>پروفایل</b><div class="opts"><input id="uname" maxlength="16" value="${S.user.name.replace(/"/g,"")}" placeholder="${I8("نام کاربری")}"><button class="opt" id="usave">ذخیره</button></div><div class="opts" style="margin-top:8px"><span>کد کاربری:</span><span class="pill">${S.user.code}</span><button class="opt" id="ucopy">کپی</button></div></div>`}
+function saveName(){const v=($("uname").value||"").trim();if(v.length<3||v.length>16){toast("نام باید ۳ تا ۱۶ حرف باشد.");return}S.user.name=v;save();updUsr();toast("نام ذخیره شد.")}
+function copyCode(){try{navigator.clipboard.writeText(S.user.code).then(()=>toast("کپی شد"),()=>toast(S.user.code))}catch(e){toast(S.user.code)}}
+function balHtml(){return `<span>🪙 ${INF?"∞":fa(S.coins)}</span><span>💎 ${INF?"∞":fa(S.gems)}</span>`}
+function shopHome(){return `<div class="tiles"><div class="sec">💰 ارز بازی</div><button class="tile" data-v="coins"><span class="ti">🪙</span>سکه<small>خرید سکه</small></button><button class="tile" data-v="gems"><span class="ti">💎</span>الماس<small>خرید الماس</small></button><button class="tile big" data-v="gift"><span class="ti">🎁</span>هدیه به دوستان</button><div class="sec">🛍️ آیتم‌ها</div>${TABS.map(([x,n])=>`<button class="tile" data-v="items" data-t="${x}"><span class="ti">${TI[x]}</span>${n}${x=="ch"||x=="th"?"<small>💎</small>":""}</button>`).join("")}</div>`}
+function packsHtml(k){const ic=k=="coins"?coinSvg:gemSvg,nm=k=="coins"?"سکه":"الماس";return `<div class="vt">${k=="coins"?"🪙 سکه":"💎 الماس"}</div><div class="packs">${PACKS.map(([c,p],i)=>{const o=discPct(c,p);return `<div class="pack">${o>=5?`<span class="off">${fa(o)}٪ تخفیف</span>`:""}<span class="stack">${ic.repeat(i+1)}</span><div class="pi"><div class="pa">${fa(c)} ${nm}</div><div class="pp">${tomanTxt(p)}</div></div><button class="buy" data-p="${k}:${i}">خرید</button></div>`}).join("")}<div class="note">پرداخت از طریق درگاه امن بانکی انجام می‌شود.</div></div>`}
+function giftHtml(){const k=gft.kind,ic=k=="coins"?coinSvg:gemSvg,nm=k=="coins"?"سکه":"الماس";return `<div class="vt">🎁 هدیه به دوستان</div><div class="form"><div class="seg"><button data-gk="coins" class="${k=="coins"?"on":""}">🪙 سکه</button><button data-gk="gems" class="${k=="gems"?"on":""}">💎 الماس</button></div><b>مقدار هدیه</b>${PACKS.map(([c,p],i)=>`<button class="pack${gft.pack==i?" on":""}" data-gp="${i}" style="text-align:start"><span class="stack">${ic.repeat(i+1)}</span><span class="pi"><span class="pa">${fa(c)} ${nm}</span><br><span class="pp">${tomanTxt(p)}</span></span></button>`).join("")}<b>کد کاربری دوست</b><input id="gcode" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="${I8("TW-XXXX-XXXX")}" value="${gft.code}"><button class="go2" data-g="send">پرداخت و ارسال هدیه</button><div class="note">هدیه بعد از تأیید پرداخت بلافاصله به حساب دوستت اضافه می‌شود.</div><div class="note">کد کاربری شما: <span class="pill">${S.user.code}</span></div></div>`}
+function shop(keep){$("shc").innerHTML=balHtml();const items=view=="items";$("pvw").style.display=items?"":"none";$("shopv").dataset.view=view;if(items){shopItems(keep);return}$("shopc").innerHTML=view=="home"?shopHome():view=="gift"?giftHtml():packsHtml(view)}
+function shopNav(b){const d=b.dataset;
+ if(b.id=="back"){if(view!="home"){view="home";shop()}else $("shopv").hidden=true;return true}
+ if(d.v){view=d.v;if(d.t)tab=d.t;shop();if(view=="items"){try{pvUpdate()}catch(e){}}return true}
+ if(d.p){const q=d.p.split(":");startPay({kind:q[0],idx:+q[1]});return true}
+ if(d.gk){gft.kind=d.gk;shop();return true}
+ if(d.gp!==undefined){gft.pack=+d.gp;shop();return true}
+ if(d.g=="send"){giftSend();return true}
+ return false}
+$("shopv").addEventListener("input",e=>{if(e.target.id=="gcode")gft.code=e.target.value.toUpperCase().replace(/\s/g,"")});
+function giftSend(){const code=(gft.code||"").toUpperCase();if(gft.pack<0){toast("اول مقدار هدیه را انتخاب کن.");return}if(!CODE_RE.test(code)){toast("کد کاربری دوست درست نیست.");return}if(code==S.user.code){toast("نمی‌توانی به خودت هدیه بدهی.");return}startPay({kind:gft.kind,idx:gft.pack,to:code})}
+// پرداخت واقعی: فقط از طریق سرور و درگاه بانکی. سکه/الماس فقط وقتی اضافه می‌شود که سرور تأیید کرده باشد.
+async function startPay(o){
+ if(!API_BASE){toast("پرداخت آنلاین هنوز فعال نشده است؛ پس از راه‌اندازی سرور پرداخت فعال می‌شود.");return}
+ if(!navigator.onLine){toast("برای پرداخت باید به اینترنت وصل باشی.");return}
+ try{const r=await fetch(API_BASE+"/pay/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:S.user.code,secret:S.user.secret,kind:o.kind,idx:o.idx,to:o.to||null,back:location.href.split("?")[0]})});const j=await r.json();if(!r.ok||!j.url)throw 0;location.href=j.url}catch(e){toast("ساخت پرداخت ناموفق بود؛ دوباره تلاش کن.")}}
+async function claim(){
+ if(!API_BASE||!navigator.onLine)return;
+ try{const r=await fetch(API_BASE+"/wallet/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:S.user.code,secret:S.user.secret})});if(!r.ok)return;const j=await r.json(),c=j.coins|0,g=j.gems|0;if(c>0||g>0){S.coins+=c;S.gems+=g;save();toast("دریافت شد: "+(c?"🪙 "+fa(c)+" ":"")+(g?"💎 "+fa(g):""));if(!$("shopv").hidden)shop(true)}}catch(e){}}
+addEventListener("online",claim);
+// ===== چندزبانه =====
+const DICT={"en":{"نبرد":"Battle","تانک‌ها":"Tanks","فروشگاه":"Shop","رقابت":"Duel","شروع رقابت":"Start Duel","شروع":"Start","بازگشت به منو":"Back to Menu","بازگشت":"Back","انتخاب دوباره":"Choose Again","دور بعد":"Next Round","مرحله":"Stage","توقف":"Paused","ادامه بازی":"Resume","تنظیمات":"Settings","خروج":"Exit","شلیک":"Fire","سازندهٔ بازی":"Game Creator","یاسین جوکار":"Yasin Jokar","بعدی":"Next","انتخاب شده":"Selected","انتخاب":"Select","ربات":"Bot","انسان":"Human","نفر":"Player","تیم":"Team","دو نفره":"2 Players","چهار نفره":"4 Players","هر کس برای خودش":"Free for All","تیمی":"Teams","۲ در ۲":"2 vs 2","قرمز و زرد":"Red & Yellow","آبی و سبز":"Blue & Green","قرمز":"Red","آبی":"Blue","زرد":"Yellow","سبز ارتشی":"Army Green","سبز":"Green","بنفش":"Purple","مشکی":"Black","طلایی":"Golden","موسیقی":"Music","صدای بازی":"Sound FX","گرافیک":"Graphics","دوربین":"Camera","دید":"Vision","کنترل":"Controls","زبان":"Language","خاموش":"Off","روشن":"On","کم":"Low","متوسط":"Medium","زیاد":"High","پایین":"Low","کلاسیک":"Classic","نزدیک":"Close","اول‌شخص":"First-person","عادی":"Normal","اشعهٔ ایکس":"X-ray","دید در شب":"Night Vision","حرارتی":"Thermal","دوربین حرارتی":"Thermal Camera","کشیدن انگشت":"Swipe","دکمه‌ها":"Buttons","جوی‌استیک":"Joystick","پنل سازنده":"Creator Panel","سکهٔ بی‌نهایت":"Infinite Coins","باز کردن همهٔ مراحل":"Unlock all stages","باز کردن همهٔ آیتم‌ها و ارتقاها":"Unlock all items and upgrades","یک مرحله جلو":"Next stage","یک مرحله عقب":"Previous stage","برگشت به آخرین وضعیت":"Restore last state","ذخیره":"Save","دوباره بزن تا همه‌چیز پاک شود":"Tap again to erase everything","پاک کردن همه‌چیز و شروع از صفر":"Erase everything and start over","پروفایل":"Profile","نام کاربری":"Username","کد کاربری شما":"Your user code","کد کاربری دوست":"Friend's user code","کد کاربری":"User code","کپی شد":"Copied","کپی":"Copy","ارتقا":"Upgrades","وسیله":"Vehicle","سلاح":"Weapon","بمب":"Bomb","شخصیت":"Characters","تم":"Themes","کلاس":"Class","رنگ":"Color","زمین":"Terrain","همه":"All","تانک":"Tank","جنگنده":"Fighter","هلی‌کوپتر":"Helicopter","پیاده":"Infantry","پدافند":"Anti-Air","توپ":"Cannon","تیربار":"Machine Gun","لیزر":"Laser","پلاسما":"Plasma","موشک":"Missile","ریل‌گان":"Railgun","شعله":"Flame","یخ":"Ice","رعد":"Thunder","فانتزی":"Fantasy","شعله‌افکن":"Flamethrower","یخ‌افکن":"Ice Thrower","رعدافکن":"Thunder Caster","عصای":"Staff of","انفجاری":"Explosive","خوشه‌ای":"Cluster","ناپالم":"Napalm","اتمی":"Atomic","الکترومغناطیسی":"Electromagnetic","یخ‌زا":"Freezing","گرانشی":"Gravity","رعد زنجیره‌ای":"Chain Lightning","پرتو مداری":"Orbital Beam","پلاسمایی":"Plasma","شهاب":"Meteor","صاعقه":"Thunderbolt","هیولا":"Monster","غول":"Giant","آخرالزمان":"Apocalypse","کامل":"Maxed","اسطوره‌ای":"Legendary","افسانه‌ای":"Legendary","سرعت":"Speed","جان":"Health","قدرت شلیک":"Firepower","قدرت":"Power","شعاع":"Radius","برد":"Range","بازیابی بمب":"Bomb recharge","بازیابی":"Recharge","ث":"s","سرعت شلیک":"Fire rate","استقامت":"Durability","چند گلوله":"Multi-shot","سکهٔ بیشتر":"More coins","سکه":"Coins","الماس":"Gems","خرید سکه":"Buy coins","خرید الماس":"Buy gems","خرید":"Buy","هدیه به دوستان":"Gift to Friends","ارز بازی":"Currency","آیتم‌ها":"Items","تخفیف":"Discount","تومان":"Toman","هزار":"thousand","پرداخت از طریق درگاه امن بانکی انجام می‌شود.":"Payment is made through a secure bank gateway.","مقدار هدیه":"Gift amount","پرداخت و ارسال هدیه":"Pay & send gift","هدیه بعد از تأیید پرداخت بلافاصله به حساب دوستت اضافه می‌شود.":"The gift is added to your friend's account right after payment is confirmed.","پرداخت آنلاین هنوز فعال نشده است؛ پس از راه‌اندازی سرور پرداخت فعال می‌شود.":"Online payment isn't enabled yet; it will work once the payment server is set up.","برای پرداخت باید به اینترنت وصل باشی.":"You need an internet connection to pay.","ساخت پرداخت ناموفق بود؛ دوباره تلاش کن.":"Couldn't start the payment; try again.","کد کاربری دوست درست نیست.":"The friend's code isn't valid.","نمی‌توانی به خودت هدیه بدهی.":"You can't gift to yourself.","اول مقدار هدیه را انتخاب کن.":"Choose a gift amount first.","نام ذخیره شد.":"Name saved.","نام باید ۳ تا ۱۶ حرف باشد.":"Name must be 3–16 characters.","دریافت شد:":"Received:","پرداخت انجام شد.":"Payment completed.","پرداخت انجام نشد.":"Payment was not completed.","سرباز پیاده":"Foot Soldier","موتورسوار":"Motorcyclist","جیپ مسلح":"Armed Jeep","نفربر زرهی":"Armored Carrier","توپ خودکششی":"Self-Propelled Gun","تانک سبک":"Light Tank","پهپاد انتحاری":"Kamikaze Drone","پهپاد بمب‌افکن":"Bomber Drone","بالگرد جنگی":"Attack Helicopter","جنگندهٔ شکاری":"Fighter Jet","تانک سنگین":"Heavy Tank","موشک‌انداز":"Missile Launcher","ضدهوایی چندلول":"Multi-Barrel Anti-Air","تانک شبح":"Ghost Tank","روبات جنگی":"War Robot","عنکبوت مکانیکی":"Mech Spider","بمب‌افکن سنگین":"Heavy Bomber","قلعهٔ سیار":"Mobile Fortress","تانک‌شکار":"Tank Hunter","افعی آهنین":"Iron Viper","ضحاک آهنین":"Iron Zahhak","ریز و پرشمارند و با تفنگ از دور شلیک می‌کنند.":"Small and numerous, they fire rifles from afar.","فقط یک گلوله لازم دارند و کند حرکت می‌کنند.":"One shot is enough, and they move slowly.","بسیار سریع‌اند و موج‌دار می‌آیند تا به تو بکوبند.":"Very fast, they come in waves to slam into you.","بدنه‌شان نازک است و تیر نمی‌زنند؛ فقط جا خالی بده.":"Thin-skinned and unarmed; just dodge them.","تیربار دوتایی دارد و تند جلو می‌آید.":"Twin machine guns, and it advances quickly.","زره ندارد؛ دو گلوله کافی است.":"No armor; two shots are enough.","زره ضخیم دارد و پشت‌سرهم آتش می‌ریزد.":"Thick armor and continuous fire.","کند است؛ ایستاده بزنش.":"Slow; hit it while it stands.","گلوله‌های بسیار قدرتمند و درشت از دوردست می‌زند.":"Fires huge, powerful shells from far away.","جایش ثابت است و گلوله‌هایش کند؛ دور بزن.":"Stationary with slow shells; circle around it.","چابک است و شلیک پیاپی دارد.":"Agile with rapid fire.","زره‌اش متوسط است و بعد از شلیک غافل می‌شود.":"Medium armor; it's vulnerable right after firing.","تندرو و شتاب‌گیر است و خودش را به تو می‌کوبد.":"Fast and accelerating, it crashes into you.","بدنه‌اش شکننده است؛ زود بزنش.":"Fragile body; hit it early.","از بالا سه بمب پخش‌شونده می‌اندازد.":"Drops three spreading bombs from above.","آهسته است و جانش کم؛ زیر بمب‌ها نایست.":"Slow with low health; don't stand under the bombs.","موشک‌های دوتایی پیاپی می‌زند و بالای سرت می‌چرخد.":"Fires paired missiles in succession, circling above you.","بدنه‌اش بزرگ است؛ هدف راحتی است.":"Large body; an easy target.","تندروترین دشمن تا اینجاست و دوتیره شلیک می‌کند.":"The fastest enemy so far, firing two shots at a time.","مسیرش مستقیم است؛ پیش‌بینی‌اش کن.":"Its path is straight; predict it.","زره بسیار ضخیم و گلوله‌های درشت دارد.":"Very thick armor and large shells.","خیلی کند است؛ با پیچ‌وتاب بزنش.":"Very slow; hit it with weaving moves.","موشک‌هایش مستقیم به سمت تو نشانه می‌گیرد.":"Its missiles aim straight at you.","بین دو شلیک مکث می‌کند؛ همان لحظه حرکت کن.":"It pauses between shots; move right then.","سه‌تیره شلیک می‌کند و میدان را می‌پوشاند.":"Fires three-shot bursts that cover the field.","شلیک‌هایش پراکنده است؛ از میانشان رد شو.":"Its shots are scattered; slip between them.","ناپدید می‌شود و گلوله‌های نشانه‌گیر دارد.":"It vanishes and fires aimed shots.","وقتی دیده می‌شود آسیب‌پذیر است؛ صبر کن.":"It's vulnerable when visible; be patient.","غول انسان‌نما با جان فراوان و شلیک نشانه‌گیر.":"A humanoid giant with huge health and aimed fire.","کند و درشت است؛ دورش بزن.":"Slow and big; circle around it.","با هشت پا تند و موج‌دار می‌خزد.":"It crawls fast and wavy on eight legs.","سرعتش را که بخوانی، آسان می‌افتد.":"Read its speed and it falls easily.","نوار بمب‌های پخش‌شونده روی تو می‌ریزد.":"A strip of spreading bombs rains down on you.","هیکل عظیمش هدف بزرگی است.":"Its huge frame is a big target.","جان بی‌شمار و آتش سه‌تیرهٔ بی‌وقفه.":"Countless health and nonstop triple fire.","بسیار کند است؛ جا خالی بده و بزن.":"Very slow; dodge and strike.","گلوله‌های فوق‌سریع و نشانه‌گیر دارد.":"Ultra-fast, aimed shells.","بعد از هر شلیک ایستاده است؛ وقتش را بگیر.":"It stands still after each shot; time it.","مار مکانیکی تیز و سریع که زهر سه‌تیره می‌ریزد.":"A sharp, fast mechanical snake that spits triple venom.","بدنهٔ بلندش شکننده و هدف راحتی است.":"Its long body is fragile and an easy target.","غول پولادین با سه توپ و دو مار آتشین؛ فرمانروای زمین و آسمان.":"A steel giant with three cannons and two fiery serpents; ruler of land and sky.","حرکت افقی و تکراری‌اش؛ جا خالی بده و بزن.":"Its horizontal, repetitive movement; dodge and strike.","یورش پیاده‌ها":"Infantry Rush","غرش موتورسواران":"Roar of the Riders","کاروان آتش":"Fire Convoy","دژ زره‌پوش":"Armored Stronghold","رعد توپخانه":"Artillery Thunder","تیغ فولاد":"Steel Blade","زنبورهای انتحاری":"Suicide Hornets","باران بمب":"Bomb Rain","شب بالگردها":"Night of Helicopters","شکارچیان آسمان":"Sky Hunters","هیولای پولادین":"Steel Monster","موشک‌باران":"Missile Barrage","دیوار ضدهوایی":"Anti-Air Wall","شبح خاموش":"Silent Ghost","غول آهنین":"Iron Giant","عنکبوت مرگ":"Death Spider","ابر بمب‌افکن‌ها":"Bomber Cloud","صاعقهٔ تانک‌شکار":"Tank Hunter's Lightning","سرباز ساده":"Basic Soldier","سرباز سنگین":"Heavy Trooper","سرباز":"Private","سرجوخه":"Corporal","گروهبان":"Sergeant","استوار":"Staff Sergeant","ستوان":"Lieutenant","سروان":"Captain","سرگرد":"Major","سرهنگ":"Colonel","سرتیپ":"Brigadier General","سرلشکر":"Major General","ارتشبد":"General","پلنگ سیاه":"Black Panther","شبح آبی":"Blue Ghost","اژدهای سرخ":"Red Dragon","تاج‌دار طلایی":"Golden Crowned","چمن":"Grassland","صحرا":"Desert","برف":"Snow","شب":"Night","آتشفشان":"Volcano","کویر طلایی":"Golden Desert","جنگل مه‌آلود":"Misty Forest","فضا":"Space","دست‌خوش!":"Well done!","آفرین!":"Bravo!","درود به تو!":"Hail to you!","جنگی کی بودی تو":"What a fighter you are","ایران به تو افتخار می‌کنه، یادت نره!":"Iran is proud of you, don't forget it!","شکست در مرحلهٔ":"Defeat at stage","امتیاز:":"Score:","پیروزی در مرحلهٔ":"Victory at stage","قهرمان نبرد شدی!":"You became the battle champion!","درجهٔ جدید:":"New rank:","آیتم ویژهٔ جدید در فروشگاه":"A new special item in the shop","دشمن تازهٔ این مرحله:":"New enemy this stage:","نقطهٔ قوت:":"Strength:","نقطهٔ ضعف:":"Weakness:","راهنما:":"Guide:","دکمهٔ «شلیک» را نگه دار و برای چرخاندن برج، روی سمت راست صفحه بکش.":"Hold the \"Fire\" button and drag on the right side of the screen to rotate the turret.","غول آخر:":"Final boss:","بدون ویژگی ویژه":"No special ability","کلاس جان‌دار":"Tough Class","۲ جان بیشتر":"2 extra health","کلاس زره‌پوش":"Armored Class","۲ سطح استقامت رایگان":"2 free durability levels","نیروی کمکی":"Reinforcements","دو پهپاد یار کنارت می‌جنگند":"Two ally drones fight beside you","شکارچی غنیمت":"Loot Hunter","سکهٔ بیشتر از هر کشته":"More coins per kill","تانک نبرد":"Battle Tank","پلنگ تندرو":"Swift Panther","غول فولادین":"Steel Giant","شبح زرهی":"Armored Ghost","فانتوم":"Phantom","تامکت":"Tomcat","ایگل":"Eagle","فالکون":"Falcon","هورنت":"Hornet","رپتور":"Raptor","لایتنینگ":"Lightning","آپاچی":"Apache","کبرا":"Cobra","هیند":"Hind","بلک‌هاک":"Black Hawk","تفنگدار":"Rifleman","تک‌تیرانداز":"Sniper","بازوکازن":"Bazooka Trooper","شیلکا":"Shilka","پانتسیر":"Pantsir","پاتریوت":"Patriot","اسپریت":"Spirit","استراتوفورترس":"Stratofortress","بلک‌جک":"Blackjack","آتشین":"Fiery","یخچالی":"Glacial","مذاب":"Molten","رعدآسا":"Thunderous","خورشیدی":"Solar","ماه‌گون":"Lunar","سایه‌ای":"Shadowy","اژدهایی":"Draconic","ققنوس":"Phoenix","سیمرغی":"Simurgh","رستمی":"Rostam's","آرشی":"Arash's","البرزی":"Alborz","دماوندی":"Damavand","شاهینی":"Falcon-like","طوفانی":"Stormy","الماسی":"Diamond","زمردی":"Emerald","یاقوتی":"Ruby","توپ فولادین":"Steel Cannon","تیربار سرعتی":"Speed Machine Gun","بازوکای نبرد":"Battle Bazooka","لیزر سرخ":"Red Laser","پلاسمای آبی":"Blue Plasma","ریل‌گان پولاد":"Steel Railgun","شعله‌افکن اژدها":"Dragon Flamethrower","کمان یخی زمستان":"Winter Ice Bow","رعد زئوس":"Zeus's Thunder","شاتگان آهنین":"Iron Shotgun","گاتلینگ فولاد":"Steel Gatling","میدان خلأ":"Void Field","پرتو خورشید":"Sun Beam","خمپارهٔ مذاب":"Molten Mortar","مشت ابرقهرمان":"Superhero Fist","تفنگ تسلا":"Tesla Gun","آغاز شکوه":"Dawn of Glory","اوج قدرت":"Peak of Power","نبرد بزرگ":"Great Battle","عصر زرین":"Golden Age","روم باستان":"Ancient Rome","جمهوری روم":"Roman Republic","امپراتوری روم":"Roman Empire","عصر ژولیوس سزار":"Age of Julius Caesar","لژیون‌های رومی":"Roman Legions","گلادیاتورهای کلوسئوم":"Colosseum Gladiators","پمپئی":"Pompeii","روم شرقی (بیزانس)":"Eastern Rome (Byzantium)","یونان باستان":"Ancient Greece","آتن":"Athens","اسپارت":"Sparta","اسکندر مقدونی":"Alexander the Great","کارتاژ":"Carthage","فنیقیان":"Phoenicians","مصر باستان":"Ancient Egypt","مصر کلئوپاترا":"Cleopatra's Egypt","بابل":"Babylon","آشور":"Assyria","سومر":"Sumer","هیتی‌ها":"Hittites","چین هان":"Han China","چین تانگ":"Tang China","مغولان":"Mongols","ساموراییان ژاپن":"Samurai Japan","هند موریا":"Maurya India","وایکینگ‌ها":"Vikings","قرون وسطی":"Middle Ages","جنگ‌های صلیبی":"The Crusades","سلت‌ها":"Celts","رنسانس ایتالیا":"Italian Renaissance","فرانسهٔ ناپلئونی":"Napoleonic France","بریتانیای ویکتوریایی":"Victorian Britain","عثمانیان":"Ottomans","آزتک‌ها":"Aztecs","مایاها":"Maya","اینکاها":"Incas","غرب وحشی":"Wild West","جنگ جهانی اول":"World War I","جنگ جهانی دوم":"World War II","روم":"Rome","یونان و مدیترانه":"Greece & Mediterranean","مصر و خاور نزدیک":"Egypt & Near East","آسیا":"Asia","اروپا":"Europe","قارهٔ آمریکا":"The Americas","جنگ‌های بزرگ":"Great Wars","پرنده‌مرد پولادین":"Steel Birdman","سپردار بیدار":"Vigilant Shieldbearer","تندرو برق‌پا":"Lightning-Foot Sprinter","غول سنگی خشمگین":"Furious Stone Giant","ساحر ستارگان":"Star Sorcerer","رعدافکن آسمان":"Sky Thunder-Caster","شبگرد سایه":"Shadow Night-Walker","شمشیرزن طوفان":"Storm Swordsman","نینجای باد":"Wind Ninja","بانوی آذرخش":"Lady of Lightning","جنگجوی ققنوس":"Phoenix Warrior","ربات پیشگام":"Pioneer Robot","شکارچی اژدها":"Dragon Hunter","کماندار ماه":"Moon Archer","تکاور خاموش":"Silent Ranger","نگهبان یخ":"Ice Guardian","شعله‌ران":"Flame Rider","بانوی زمرد":"Emerald Lady","پهلوان ایرانی":"Iranian Champion","سرباز آینده":"Future Soldier","خلبان ستاره‌ای":"Star Pilot","جادوگر شب":"Night Wizard","غول‌کش":"Giant Slayer","ابرقهرمان خورشید":"Sun Superhero","دختر دریا":"Sea Maiden","کاوه":"Kaveh","آرش":"Arash","بهرام":"Bahram","سیاوش":"Siavash","ایرج":"Iraj","بیژن":"Bijan","گیو":"Giv","توس":"Tus","فریدون":"Fereydun","زال":"Zal","رستم":"Rostam","سهراب":"Sohrab","اسفندیار":"Esfandiyar","منوچهر":"Manuchehr","کیخسرو":"Kay Khosrow","آذر":"Azar","مهتاب":"Mahtab","شیرین":"Shirin","گلنار":"Golnar","مهسا":"Mahsa","پرنیان":"Parniyan","آیدا":"Aida","رخشان":"Rakhshan","ستاره":"Setareh","نسیم":"Nasim","تهمینه":"Tahmineh","ارتقا ⭐":"Upgrade ⭐","مساوی!":"Draw!","داخل تانک":"Inside Tank","بزن بریم!":"Let's go!","تانک بازیکن":"Player Tank","بازیکن":"Player","برنده شد!":"wins!","پدافند هوایی":"Anti-Aircraft","توپ آتشین":"Fiery Cannon","توپ یخچالی":"Glacial Cannon","توپ مذاب":"Molten Cannon","توپ رعدآسا":"Thunderous Cannon","توپ خورشیدی":"Solar Cannon","توپ ماه‌گون":"Lunar Cannon","توپ سایه‌ای":"Shadowy Cannon","توپ اژدهایی":"Draconic Cannon","توپ ققنوس":"Phoenix Cannon","توپ سیمرغی":"Simurgh Cannon","توپ رستمی":"Rostam's Cannon","توپ آرشی":"Arash's Cannon","توپ البرزی":"Alborz Cannon","توپ دماوندی":"Damavand Cannon","توپ شاهینی":"Falcon-like Cannon","توپ طوفانی":"Stormy Cannon","توپ الماسی":"Diamond Cannon","توپ زمردی":"Emerald Cannon","توپ یاقوتی":"Ruby Cannon","تیربار آتشین":"Fiery Machine Gun","تیربار یخچالی":"Glacial Machine Gun","تیربار مذاب":"Molten Machine Gun","تیربار رعدآسا":"Thunderous Machine Gun","تیربار خورشیدی":"Solar Machine Gun","تیربار ماه‌گون":"Lunar Machine Gun","تیربار سایه‌ای":"Shadowy Machine Gun","تیربار اژدهایی":"Draconic Machine Gun","تیربار ققنوس":"Phoenix Machine Gun","تیربار سیمرغی":"Simurgh Machine Gun","تیربار رستمی":"Rostam's Machine Gun","تیربار آرشی":"Arash's Machine Gun","تیربار البرزی":"Alborz Machine Gun","تیربار دماوندی":"Damavand Machine Gun","تیربار شاهینی":"Falcon-like Machine Gun","تیربار طوفانی":"Stormy Machine Gun","تیربار الماسی":"Diamond Machine Gun","تیربار زمردی":"Emerald Machine Gun","تیربار یاقوتی":"Ruby Machine Gun","لیزر آتشین":"Fiery Laser","لیزر یخچالی":"Glacial Laser","لیزر مذاب":"Molten Laser","لیزر رعدآسا":"Thunderous Laser","لیزر خورشیدی":"Solar Laser","لیزر ماه‌گون":"Lunar Laser","لیزر سایه‌ای":"Shadowy Laser","لیزر اژدهایی":"Draconic Laser","لیزر ققنوس":"Phoenix Laser","لیزر سیمرغی":"Simurgh Laser","لیزر رستمی":"Rostam's Laser","لیزر آرشی":"Arash's Laser","لیزر البرزی":"Alborz Laser","لیزر دماوندی":"Damavand Laser","لیزر شاهینی":"Falcon-like Laser","لیزر طوفانی":"Stormy Laser","لیزر الماسی":"Diamond Laser","لیزر زمردی":"Emerald Laser","لیزر یاقوتی":"Ruby Laser","پلاسما آتشین":"Fiery Plasma","پلاسما یخچالی":"Glacial Plasma","پلاسما مذاب":"Molten Plasma","پلاسما رعدآسا":"Thunderous Plasma","پلاسما خورشیدی":"Solar Plasma","پلاسما ماه‌گون":"Lunar Plasma","پلاسما سایه‌ای":"Shadowy Plasma","پلاسما اژدهایی":"Draconic Plasma","پلاسما ققنوس":"Phoenix Plasma","پلاسما سیمرغی":"Simurgh Plasma","پلاسما رستمی":"Rostam's Plasma","پلاسما آرشی":"Arash's Plasma","پلاسما البرزی":"Alborz Plasma","پلاسما دماوندی":"Damavand Plasma","پلاسما شاهینی":"Falcon-like Plasma","پلاسما طوفانی":"Stormy Plasma","پلاسما الماسی":"Diamond Plasma","پلاسما زمردی":"Emerald Plasma","پلاسما یاقوتی":"Ruby Plasma","موشک آتشین":"Fiery Missile","موشک یخچالی":"Glacial Missile","موشک مذاب":"Molten Missile","موشک رعدآسا":"Thunderous Missile","موشک خورشیدی":"Solar Missile","موشک ماه‌گون":"Lunar Missile","موشک سایه‌ای":"Shadowy Missile","موشک اژدهایی":"Draconic Missile","موشک ققنوس":"Phoenix Missile","موشک سیمرغی":"Simurgh Missile","موشک رستمی":"Rostam's Missile","موشک آرشی":"Arash's Missile","موشک البرزی":"Alborz Missile","موشک دماوندی":"Damavand Missile","موشک شاهینی":"Falcon-like Missile","موشک طوفانی":"Stormy Missile","موشک الماسی":"Diamond Missile","موشک زمردی":"Emerald Missile","موشک یاقوتی":"Ruby Missile","ریل‌گان آتشین":"Fiery Railgun","ریل‌گان یخچالی":"Glacial Railgun","ریل‌گان مذاب":"Molten Railgun","ریل‌گان رعدآسا":"Thunderous Railgun","ریل‌گان خورشیدی":"Solar Railgun","ریل‌گان ماه‌گون":"Lunar Railgun","ریل‌گان سایه‌ای":"Shadowy Railgun","ریل‌گان اژدهایی":"Draconic Railgun","ریل‌گان ققنوس":"Phoenix Railgun","ریل‌گان سیمرغی":"Simurgh Railgun","ریل‌گان رستمی":"Rostam's Railgun","ریل‌گان آرشی":"Arash's Railgun","ریل‌گان البرزی":"Alborz Railgun","ریل‌گان دماوندی":"Damavand Railgun","ریل‌گان شاهینی":"Falcon-like Railgun","ریل‌گان طوفانی":"Stormy Railgun","ریل‌گان الماسی":"Diamond Railgun","ریل‌گان زمردی":"Emerald Railgun","ریل‌گان یاقوتی":"Ruby Railgun","شعله‌افکن آتشین":"Fiery Flamethrower","شعله‌افکن یخچالی":"Glacial Flamethrower","شعله‌افکن مذاب":"Molten Flamethrower","شعله‌افکن رعدآسا":"Thunderous Flamethrower","شعله‌افکن خورشیدی":"Solar Flamethrower","شعله‌افکن ماه‌گون":"Lunar Flamethrower","شعله‌افکن سایه‌ای":"Shadowy Flamethrower","شعله‌افکن اژدهایی":"Draconic Flamethrower","شعله‌افکن ققنوس":"Phoenix Flamethrower","شعله‌افکن سیمرغی":"Simurgh Flamethrower","شعله‌افکن رستمی":"Rostam's Flamethrower","شعله‌افکن آرشی":"Arash's Flamethrower","شعله‌افکن البرزی":"Alborz Flamethrower","شعله‌افکن دماوندی":"Damavand Flamethrower","شعله‌افکن شاهینی":"Falcon-like Flamethrower","شعله‌افکن طوفانی":"Stormy Flamethrower","شعله‌افکن الماسی":"Diamond Flamethrower","شعله‌افکن زمردی":"Emerald Flamethrower","شعله‌افکن یاقوتی":"Ruby Flamethrower","یخ‌افکن آتشین":"Fiery Ice Thrower","یخ‌افکن یخچالی":"Glacial Ice Thrower","یخ‌افکن مذاب":"Molten Ice Thrower","یخ‌افکن رعدآسا":"Thunderous Ice Thrower","یخ‌افکن خورشیدی":"Solar Ice Thrower","یخ‌افکن ماه‌گون":"Lunar Ice Thrower","یخ‌افکن سایه‌ای":"Shadowy Ice Thrower","یخ‌افکن اژدهایی":"Draconic Ice Thrower","یخ‌افکن ققنوس":"Phoenix Ice Thrower","یخ‌افکن سیمرغی":"Simurgh Ice Thrower","یخ‌افکن رستمی":"Rostam's Ice Thrower","یخ‌افکن آرشی":"Arash's Ice Thrower","یخ‌افکن البرزی":"Alborz Ice Thrower","یخ‌افکن دماوندی":"Damavand Ice Thrower","یخ‌افکن شاهینی":"Falcon-like Ice Thrower","یخ‌افکن طوفانی":"Stormy Ice Thrower","یخ‌افکن الماسی":"Diamond Ice Thrower","یخ‌افکن زمردی":"Emerald Ice Thrower","یخ‌افکن یاقوتی":"Ruby Ice Thrower","رعدافکن آتشین":"Fiery Thunder Caster","رعدافکن یخچالی":"Glacial Thunder Caster","رعدافکن مذاب":"Molten Thunder Caster","رعدافکن رعدآسا":"Thunderous Thunder Caster","رعدافکن خورشیدی":"Solar Thunder Caster","رعدافکن ماه‌گون":"Lunar Thunder Caster","رعدافکن سایه‌ای":"Shadowy Thunder Caster","رعدافکن اژدهایی":"Draconic Thunder Caster","رعدافکن ققنوس":"Phoenix Thunder Caster","رعدافکن سیمرغی":"Simurgh Thunder Caster","رعدافکن رستمی":"Rostam's Thunder Caster","رعدافکن آرشی":"Arash's Thunder Caster","رعدافکن البرزی":"Alborz Thunder Caster","رعدافکن دماوندی":"Damavand Thunder Caster","رعدافکن شاهینی":"Falcon-like Thunder Caster","رعدافکن طوفانی":"Stormy Thunder Caster","رعدافکن الماسی":"Diamond Thunder Caster","رعدافکن زمردی":"Emerald Thunder Caster","رعدافکن یاقوتی":"Ruby Thunder Caster","عصای آتشین":"Fiery Staff","عصای یخچالی":"Glacial Staff","عصای مذاب":"Molten Staff","عصای رعدآسا":"Thunderous Staff","عصای خورشیدی":"Solar Staff","عصای ماه‌گون":"Lunar Staff","عصای سایه‌ای":"Shadowy Staff","عصای اژدهایی":"Draconic Staff","عصای ققنوس":"Phoenix Staff","عصای سیمرغی":"Simurgh Staff","عصای رستمی":"Rostam's Staff","عصای آرشی":"Arash's Staff","عصای البرزی":"Alborz Staff","عصای دماوندی":"Damavand Staff","عصای شاهینی":"Falcon-like Staff","عصای طوفانی":"Stormy Staff","عصای الماسی":"Diamond Staff","عصای زمردی":"Emerald Staff","عصای یاقوتی":"Ruby Staff","بمب انفجاری شهاب":"Meteor Explosive Bomb","بمب انفجاری صاعقه":"Thunderbolt Explosive Bomb","بمب انفجاری هیولا":"Monster Explosive Bomb","بمب انفجاری غول":"Giant Explosive Bomb","بمب انفجاری آخرالزمان":"Apocalypse Explosive Bomb","بمب خوشه‌ای شهاب":"Meteor Cluster Bomb","بمب خوشه‌ای صاعقه":"Thunderbolt Cluster Bomb","بمب خوشه‌ای هیولا":"Monster Cluster Bomb","بمب خوشه‌ای غول":"Giant Cluster Bomb","بمب خوشه‌ای آخرالزمان":"Apocalypse Cluster Bomb","بمب ناپالم شهاب":"Meteor Napalm Bomb","بمب ناپالم صاعقه":"Thunderbolt Napalm Bomb","بمب ناپالم هیولا":"Monster Napalm Bomb","بمب ناپالم غول":"Giant Napalm Bomb","بمب ناپالم آخرالزمان":"Apocalypse Napalm Bomb","بمب اتمی شهاب":"Meteor Atomic Bomb","بمب اتمی صاعقه":"Thunderbolt Atomic Bomb","بمب اتمی هیولا":"Monster Atomic Bomb","بمب اتمی غول":"Giant Atomic Bomb","بمب اتمی آخرالزمان":"Apocalypse Atomic Bomb","بمب الکترومغناطیسی شهاب":"Meteor Electromagnetic Bomb","بمب الکترومغناطیسی صاعقه":"Thunderbolt Electromagnetic Bomb","بمب الکترومغناطیسی هیولا":"Monster Electromagnetic Bomb","بمب الکترومغناطیسی غول":"Giant Electromagnetic Bomb","بمب الکترومغناطیسی آخرالزمان":"Apocalypse Electromagnetic Bomb","بمب یخ‌زا شهاب":"Meteor Freezing Bomb","بمب یخ‌زا صاعقه":"Thunderbolt Freezing Bomb","بمب یخ‌زا هیولا":"Monster Freezing Bomb","بمب یخ‌زا غول":"Giant Freezing Bomb","بمب یخ‌زا آخرالزمان":"Apocalypse Freezing Bomb","بمب گرانشی شهاب":"Meteor Gravity Bomb","بمب گرانشی صاعقه":"Thunderbolt Gravity Bomb","بمب گرانشی هیولا":"Monster Gravity Bomb","بمب گرانشی غول":"Giant Gravity Bomb","بمب گرانشی آخرالزمان":"Apocalypse Gravity Bomb","بمب رعد زنجیره‌ای شهاب":"Meteor Chain Lightning Bomb","بمب رعد زنجیره‌ای صاعقه":"Thunderbolt Chain Lightning Bomb","بمب رعد زنجیره‌ای هیولا":"Monster Chain Lightning Bomb","بمب رعد زنجیره‌ای غول":"Giant Chain Lightning Bomb","بمب رعد زنجیره‌ای آخرالزمان":"Apocalypse Chain Lightning Bomb","بمب پرتو مداری شهاب":"Meteor Orbital Beam Bomb","بمب پرتو مداری صاعقه":"Thunderbolt Orbital Beam Bomb","بمب پرتو مداری هیولا":"Monster Orbital Beam Bomb","بمب پرتو مداری غول":"Giant Orbital Beam Bomb","بمب پرتو مداری آخرالزمان":"Apocalypse Orbital Beam Bomb","بمب پلاسمایی شهاب":"Meteor Plasma Bomb","بمب پلاسمایی صاعقه":"Thunderbolt Plasma Bomb","بمب پلاسمایی هیولا":"Monster Plasma Bomb","بمب پلاسمایی غول":"Giant Plasma Bomb","بمب پلاسمایی آخرالزمان":"Apocalypse Plasma Bomb"},"ar":{"نبرد":"معركة","تانک‌ها":"الدبابات","فروشگاه":"المتجر","رقابت":"منافسة","شروع رقابت":"ابدأ المنافسة","شروع":"ابدأ","بازگشت به منو":"العودة للقائمة","بازگشت":"رجوع","انتخاب دوباره":"اختر مجدداً","دور بعد":"الجولة التالية","مرحله":"المرحلة","توقف":"إيقاف مؤقت","ادامه بازی":"متابعة اللعب","تنظیمات":"الإعدادات","خروج":"خروج","شلیک":"إطلاق","سازندهٔ بازی":"مطوّر اللعبة","یاسین جوکار":"ياسين جوكار","بعدی":"التالي","انتخاب شده":"محدد","انتخاب":"اختيار","ربات":"روبوت","انسان":"إنسان","نفر":"لاعب","تیم":"فريق","دو نفره":"لاعبان","چهار نفره":"4 لاعبين","هر کس برای خودش":"كلٌّ لنفسه","تیمی":"فرق","۲ در ۲":"2 ضد 2","قرمز و زرد":"الأحمر والأصفر","آبی و سبز":"الأزرق والأخضر","قرمز":"أحمر","آبی":"أزرق","زرد":"أصفر","سبز ارتشی":"أخضر عسكري","سبز":"أخضر","بنفش":"بنفسجي","مشکی":"أسود","طلایی":"ذهبي","موسیقی":"الموسيقى","صدای بازی":"المؤثرات الصوتية","گرافیک":"الرسوميات","دوربین":"الكاميرا","دید":"الرؤية","کنترل":"التحكم","زبان":"اللغة","خاموش":"إيقاف","روشن":"تشغيل","کم":"منخفض","متوسط":"متوسط","زیاد":"مرتفع","پایین":"منخفض","کلاسیک":"كلاسيكية","نزدیک":"قريبة","اول‌شخص":"منظور شخصي","عادی":"عادية","اشعهٔ ایکس":"أشعة سينية","دید در شب":"رؤية ليلية","حرارتی":"حرارية","دوربین حرارتی":"كاميرا حرارية","کشیدن انگشت":"السحب","دکمه‌ها":"الأزرار","جوی‌استیک":"عصا التحكم","پنل سازنده":"لوحة المطوّر","سکهٔ بی‌نهایت":"عملات لا نهائية","باز کردن همهٔ مراحل":"فتح كل المراحل","باز کردن همهٔ آیتم‌ها و ارتقاها":"فتح كل العناصر والترقيات","یک مرحله جلو":"مرحلة للأمام","یک مرحله عقب":"مرحلة للخلف","برگشت به آخرین وضعیت":"العودة لآخر حالة","ذخیره":"حفظ","دوباره بزن تا همه‌چیز پاک شود":"اضغط مجدداً لمسح كل شيء","پاک کردن همه‌چیز و شروع از صفر":"مسح كل شيء والبدء من الصفر","پروفایل":"الملف الشخصي","نام کاربری":"اسم المستخدم","کد کاربری شما":"رمز المستخدم الخاص بك","کد کاربری دوست":"رمز المستخدم للصديق","کد کاربری":"رمز المستخدم","کپی شد":"تم النسخ","کپی":"نسخ","ارتقا":"الترقيات","وسیله":"المركبة","سلاح":"السلاح","بمب":"القنبلة","شخصیت":"الشخصيات","تم":"السمات","کلاس":"الفئة","رنگ":"اللون","زمین":"التضاريس","همه":"الكل","تانک":"دبابة","جنگنده":"مقاتلة","هلی‌کوپتر":"مروحية","پیاده":"مشاة","پدافند":"دفاع جوي","توپ":"مدفع","تیربار":"رشاش","لیزر":"ليزر","پلاسما":"بلازما","موشک":"صاروخ","ریل‌گان":"مدفع السكة","شعله":"لهب","یخ":"جليد","رعد":"رعد","فانتزی":"خيالي","شعله‌افکن":"قاذف لهب","یخ‌افکن":"قاذف جليد","رعدافکن":"قاذف الرعد","عصای":"عصا","انفجاری":"متفجرة","خوشه‌ای":"عنقودية","ناپالم":"نابالم","اتمی":"ذرية","الکترومغناطیسی":"كهرومغناطيسية","یخ‌زا":"مجمّدة","گرانشی":"الجاذبية","رعد زنجیره‌ای":"البرق المتسلسل","پرتو مداری":"الشعاع المداري","پلاسمایی":"بلازمية","شهاب":"النيزك","صاعقه":"الصاعقة","هیولا":"الوحش","غول":"العملاق","آخرالزمان":"نهاية العالم","کامل":"مكتمل","اسطوره‌ای":"أسطوري","افسانه‌ای":"أسطوري","سرعت":"السرعة","جان":"الصحة","قدرت شلیک":"قوة النيران","قدرت":"القوة","شعاع":"نصف القطر","برد":"المدى","بازیابی بمب":"إعادة شحن القنبلة","بازیابی":"إعادة الشحن","ث":"ث","سرعت شلیک":"معدل الإطلاق","استقامت":"المتانة","چند گلوله":"رصاصات متعددة","سکهٔ بیشتر":"عملات أكثر","سکه":"عملات","الماس":"ألماس","خرید سکه":"شراء العملات","خرید الماس":"شراء الألماس","خرید":"شراء","هدیه به دوستان":"هدية للأصدقاء","ارز بازی":"العملات","آیتم‌ها":"العناصر","تخفیف":"خصم","تومان":"تومان","هزار":"ألف","پرداخت از طریق درگاه امن بانکی انجام می‌شود.":"يتم الدفع عبر بوابة مصرفية آمنة.","مقدار هدیه":"مقدار الهدية","پرداخت و ارسال هدیه":"ادفع وأرسل الهدية","هدیه بعد از تأیید پرداخت بلافاصله به حساب دوستت اضافه می‌شود.":"تُضاف الهدية إلى حساب صديقك فور تأكيد الدفع.","پرداخت آنلاین هنوز فعال نشده است؛ پس از راه‌اندازی سرور پرداخت فعال می‌شود.":"الدفع الإلكتروني غير مفعّل بعد؛ سيعمل بعد إعداد خادم الدفع.","برای پرداخت باید به اینترنت وصل باشی.":"تحتاج إلى اتصال بالإنترنت للدفع.","ساخت پرداخت ناموفق بود؛ دوباره تلاش کن.":"تعذّر بدء الدفع؛ حاول مرة أخرى.","کد کاربری دوست درست نیست.":"رمز الصديق غير صالح.","نمی‌توانی به خودت هدیه بدهی.":"لا يمكنك إهداء نفسك.","اول مقدار هدیه را انتخاب کن.":"اختر مقدار الهدية أولاً.","نام ذخیره شد.":"تم حفظ الاسم.","نام باید ۳ تا ۱۶ حرف باشد.":"يجب أن يتكون الاسم من 3 إلى 16 حرفاً.","دریافت شد:":"تم الاستلام:","پرداخت انجام شد.":"تم الدفع.","پرداخت انجام نشد.":"لم يتم الدفع.","سرباز پیاده":"جندي مشاة","موتورسوار":"دراج","جیپ مسلح":"جيب مسلح","نفربر زرهی":"ناقلة جنود مدرعة","توپ خودکششی":"مدفع ذاتي الحركة","تانک سبک":"دبابة خفيفة","پهپاد انتحاری":"مسيّرة انتحارية","پهپاد بمب‌افکن":"مسيّرة قاذفة","بالگرد جنگی":"مروحية هجومية","جنگندهٔ شکاری":"مقاتلة اعتراضية","تانک سنگین":"دبابة ثقيلة","موشک‌انداز":"منصة صواريخ","ضدهوایی چندلول":"مضاد جوي متعدد الفوهات","تانک شبح":"دبابة الشبح","روبات جنگی":"روبوت حربي","عنکبوت مکانیکی":"عنكبوت آلي","بمب‌افکن سنگین":"قاذفة ثقيلة","قلعهٔ سیار":"حصن متنقل","تانک‌شکار":"صائد الدبابات","افعی آهنین":"الأفعى الحديدية","ضحاک آهنین":"ضحّاك الحديدي","ریز و پرشمارند و با تفنگ از دور شلیک می‌کنند.":"صغار وكثيرون ويطلقون النار بالبنادق من بعيد.","فقط یک گلوله لازم دارند و کند حرکت می‌کنند.":"تكفيهم رصاصة واحدة ويتحركون ببطء.","بسیار سریع‌اند و موج‌دار می‌آیند تا به تو بکوبند.":"سريعون جداً ويأتون على شكل موجات ليصطدموا بك.","بدنه‌شان نازک است و تیر نمی‌زنند؛ فقط جا خالی بده.":"هيكلهم رقيق ولا يطلقون النار؛ تفادَهم فقط.","تیربار دوتایی دارد و تند جلو می‌آید.":"يحمل رشاشين مزدوجين ويتقدم بسرعة.","زره ندارد؛ دو گلوله کافی است.":"بلا درع؛ تكفي رصاصتان.","زره ضخیم دارد و پشت‌سرهم آتش می‌ریزد.":"درع سميك ويمطر النار بلا توقف.","کند است؛ ایستاده بزنش.":"بطيء؛ اضربه وهو واقف.","گلوله‌های بسیار قدرتمند و درشت از دوردست می‌زند.":"يطلق قذائف ضخمة وقوية من بعيد.","جایش ثابت است و گلوله‌هایش کند؛ دور بزن.":"ثابت المكان وقذائفه بطيئة؛ ادُر حوله.","چابک است و شلیک پیاپی دارد.":"رشيق ويطلق النار بتتابع.","زره‌اش متوسط است و بعد از شلیک غافل می‌شود.":"درعه متوسط ويكون غافلاً بعد الإطلاق.","تندرو و شتاب‌گیر است و خودش را به تو می‌کوبد.":"سريع ومتسارع ويصطدم بك.","بدنه‌اش شکننده است؛ زود بزنش.":"هيكله هش؛ اضربه سريعاً.","از بالا سه بمب پخش‌شونده می‌اندازد.":"يُسقط ثلاث قنابل منتشرة من الأعلى.","آهسته است و جانش کم؛ زیر بمب‌ها نایست.":"بطيء وصحته قليلة؛ لا تقف تحت القنابل.","موشک‌های دوتایی پیاپی می‌زند و بالای سرت می‌چرخد.":"يطلق صواريخ مزدوجة متتالية ويدور فوقك.","بدنه‌اش بزرگ است؛ هدف راحتی است.":"هيكله كبير؛ هدف سهل.","تندروترین دشمن تا اینجاست و دوتیره شلیک می‌کند.":"أسرع عدو حتى الآن ويطلق طلقتين معاً.","مسیرش مستقیم است؛ پیش‌بینی‌اش کن.":"مساره مستقيم؛ توقّعه.","زره بسیار ضخیم و گلوله‌های درشت دارد.":"درع سميك جداً وقذائف كبيرة.","خیلی کند است؛ با پیچ‌وتاب بزنش.":"بطيء جداً؛ اضربه بحركات ملتوية.","موشک‌هایش مستقیم به سمت تو نشانه می‌گیرد.":"تتجه صواريخه مباشرة نحوك.","بین دو شلیک مکث می‌کند؛ همان لحظه حرکت کن.":"يتوقف بين الطلقتين؛ تحرك في تلك اللحظة.","سه‌تیره شلیک می‌کند و میدان را می‌پوشاند.":"يطلق ثلاث طلقات ويغطي الميدان.","شلیک‌هایش پراکنده است؛ از میانشان رد شو.":"طلقاته متفرقة؛ مرّ من بينها.","ناپدید می‌شود و گلوله‌های نشانه‌گیر دارد.":"يختفي ويطلق قذائف موجهة.","وقتی دیده می‌شود آسیب‌پذیر است؛ صبر کن.":"يكون ضعيفاً حين يظهر؛ اصبر.","غول انسان‌نما با جان فراوان و شلیک نشانه‌گیر.":"عملاق شبيه بالإنسان بصحة وفيرة ونيران موجهة.","کند و درشت است؛ دورش بزن.":"بطيء وضخم؛ ادُر حوله.","با هشت پا تند و موج‌دار می‌خزد.":"يزحف بسرعة وبحركة متموجة على ثماني أرجل.","سرعتش را که بخوانی، آسان می‌افتد.":"إذا قرأت سرعته سقط بسهولة.","نوار بمب‌های پخش‌شونده روی تو می‌ریزد.":"شريط من القنابل المنتشرة يتساقط عليك.","هیکل عظیمش هدف بزرگی است.":"هيكله الضخم هدف كبير.","جان بی‌شمار و آتش سه‌تیرهٔ بی‌وقفه.":"صحة لا تُحصى ونيران ثلاثية بلا توقف.","بسیار کند است؛ جا خالی بده و بزن.":"بطيء جداً؛ تفادَ ثم اضرب.","گلوله‌های فوق‌سریع و نشانه‌گیر دارد.":"قذائف فائقة السرعة وموجهة.","بعد از هر شلیک ایستاده است؛ وقتش را بگیر.":"يقف بعد كل طلقة؛ اغتنم الوقت.","مار مکانیکی تیز و سریع که زهر سه‌تیره می‌ریزد.":"ثعبان آلي حاد وسريع يبصق سماً ثلاثياً.","بدنهٔ بلندش شکننده و هدف راحتی است.":"جسمه الطويل هش وهدف سهل.","غول پولادین با سه توپ و دو مار آتشین؛ فرمانروای زمین و آسمان.":"عملاق فولاذي بثلاثة مدافع وثعبانين ناريين؛ حاكم الأرض والسماء.","حرکت افقی و تکراری‌اش؛ جا خالی بده و بزن.":"حركته الأفقية المتكررة؛ تفادَ ثم اضرب.","یورش پیاده‌ها":"هجوم المشاة","غرش موتورسواران":"زئير الدراجين","کاروان آتش":"قافلة النار","دژ زره‌پوش":"الحصن المدرّع","رعد توپخانه":"رعد المدفعية","تیغ فولاد":"نصل الفولاذ","زنبورهای انتحاری":"الدبابير الانتحارية","باران بمب":"مطر القنابل","شب بالگردها":"ليلة المروحيات","شکارچیان آسمان":"صيادو السماء","هیولای پولادین":"الوحش الفولاذي","موشک‌باران":"وابل الصواريخ","دیوار ضدهوایی":"جدار مضاد للجو","شبح خاموش":"الشبح الصامت","غول آهنین":"العملاق الحديدي","عنکبوت مرگ":"عنكبوت الموت","ابر بمب‌افکن‌ها":"سحابة القاذفات","صاعقهٔ تانک‌شکار":"صاعقة صائد الدبابات","سرباز ساده":"جندي عادي","سرباز سنگین":"جندي ثقيل","سرباز":"جندي","سرجوخه":"عريف","گروهبان":"رقيب","استوار":"رقيب أول","ستوان":"ملازم","سروان":"نقيب","سرگرد":"رائد","سرهنگ":"عقيد","سرتیپ":"عميد","سرلشکر":"لواء","ارتشبد":"فريق أول","پلنگ سیاه":"النمر الأسود","شبح آبی":"الشبح الأزرق","اژدهای سرخ":"التنين الأحمر","تاج‌دار طلایی":"ذو التاج الذهبي","چمن":"المروج","صحرا":"الصحراء","برف":"الثلج","شب":"الليل","آتشفشان":"البركان","کویر طلایی":"الصحراء الذهبية","جنگل مه‌آلود":"الغابة الضبابية","فضا":"الفضاء","دست‌خوش!":"أحسنت!","آفرین!":"برافو!","درود به تو!":"تحية لك!","جنگی کی بودی تو":"يا لك من مقاتل","ایران به تو افتخار می‌کنه، یادت نره!":"إيران فخورة بك، لا تنسَ ذلك!","شکست در مرحلهٔ":"هزيمة في المرحلة","امتیاز:":"النقاط:","پیروزی در مرحلهٔ":"انتصار في المرحلة","قهرمان نبرد شدی!":"أصبحت بطل المعركة!","درجهٔ جدید:":"رتبة جديدة:","آیتم ویژهٔ جدید در فروشگاه":"عنصر مميز جديد في المتجر","دشمن تازهٔ این مرحله:":"العدو الجديد في هذه المرحلة:","نقطهٔ قوت:":"نقطة القوة:","نقطهٔ ضعف:":"نقطة الضعف:","راهنما:":"إرشاد:","دکمهٔ «شلیک» را نگه دار و برای چرخاندن برج، روی سمت راست صفحه بکش.":"اضغط مطولاً على زر «إطلاق» واسحب على الجانب الأيمن من الشاشة لتدوير البرج.","غول آخر:":"الزعيم الأخير:","بدون ویژگی ویژه":"بلا ميزة خاصة","کلاس جان‌دار":"فئة الصلابة","۲ جان بیشتر":"+2 صحة إضافية","کلاس زره‌پوش":"فئة المدرعات","۲ سطح استقامت رایگان":"مستويان مجانيان من المتانة","نیروی کمکی":"تعزيزات","دو پهپاد یار کنارت می‌جنگند":"طائرتان مسيّرتان حليفتان تقاتلان بجانبك","شکارچی غنیمت":"صائد الغنائم","سکهٔ بیشتر از هر کشته":"عملات أكثر لكل قتيل","تانک نبرد":"دبابة المعركة","پلنگ تندرو":"النمر السريع","غول فولادین":"العملاق الفولاذي","شبح زرهی":"الشبح المدرّع","فانتوم":"فانتوم","تامکت":"تومكات","ایگل":"إيغل","فالکون":"فالكون","هورنت":"هورنت","رپتور":"رابتور","لایتنینگ":"لايتنينغ","آپاچی":"أباتشي","کبرا":"كوبرا","هیند":"هيند","بلک‌هاک":"بلاك هوك","تفنگدار":"رامي بندقية","تک‌تیرانداز":"قنّاص","بازوکازن":"رامي بازوكا","شیلکا":"شيلكا","پانتسیر":"بانتسير","پاتریوت":"باتريوت","اسپریت":"سبيريت","استراتوفورترس":"ستراتوفورترس","بلک‌جک":"بلاك جاك","آتشین":"ناري","یخچالی":"جليدي","مذاب":"منصهر","رعدآسا":"رعدي","خورشیدی":"شمسي","ماه‌گون":"قمري","سایه‌ای":"ظلّي","اژدهایی":"تنيني","ققنوس":"العنقاء","سیمرغی":"سيمرغي","رستمی":"رستمي","آرشی":"آرشي","البرزی":"ألبرزي","دماوندی":"دماوندي","شاهینی":"صقري","طوفانی":"عاصف","الماسی":"ألماسي","زمردی":"زمردي","یاقوتی":"ياقوتي","توپ فولادین":"مدفع فولاذي","تیربار سرعتی":"رشاش سريع","بازوکای نبرد":"بازوكا المعركة","لیزر سرخ":"ليزر أحمر","پلاسمای آبی":"بلازما زرقاء","ریل‌گان پولاد":"مدفع سكة فولاذي","شعله‌افکن اژدها":"قاذف لهب التنين","کمان یخی زمستان":"قوس الشتاء الجليدي","رعد زئوس":"رعد زيوس","شاتگان آهنین":"بندقية خرطوش حديدية","گاتلینگ فولاد":"غاتلينغ فولاذي","میدان خلأ":"حقل الفراغ","پرتو خورشید":"شعاع الشمس","خمپارهٔ مذاب":"هاون منصهر","مشت ابرقهرمان":"قبضة البطل الخارق","تفنگ تسلا":"مسدس تسلا","آغاز شکوه":"بداية المجد","اوج قدرت":"ذروة القوة","نبرد بزرگ":"المعركة الكبرى","عصر زرین":"العصر الذهبي","روم باستان":"روما القديمة","جمهوری روم":"الجمهورية الرومانية","امپراتوری روم":"الإمبراطورية الرومانية","عصر ژولیوس سزار":"عصر يوليوس قيصر","لژیون‌های رومی":"الفيالق الرومانية","گلادیاتورهای کلوسئوم":"مصارعو الكولوسيوم","پمپئی":"بومبي","روم شرقی (بیزانس)":"الروم الشرقية (بيزنطة)","یونان باستان":"اليونان القديمة","آتن":"أثينا","اسپارت":"إسبرطة","اسکندر مقدونی":"الإسكندر الأكبر","کارتاژ":"قرطاج","فنیقیان":"الفينيقيون","مصر باستان":"مصر القديمة","مصر کلئوپاترا":"مصر كليوباترا","بابل":"بابل","آشور":"آشور","سومر":"سومر","هیتی‌ها":"الحيثيون","چین هان":"الصين في عهد هان","چین تانگ":"الصين في عهد تانغ","مغولان":"المغول","ساموراییان ژاپن":"اليابان الساموراي","هند موریا":"الهند الموريّة","وایکینگ‌ها":"الفايكنغ","قرون وسطی":"العصور الوسطى","جنگ‌های صلیبی":"الحروب الصليبية","سلت‌ها":"السلتيون","رنسانس ایتالیا":"النهضة الإيطالية","فرانسهٔ ناپلئونی":"فرنسا النابليونية","بریتانیای ویکتوریایی":"بريطانيا الفيكتورية","عثمانیان":"العثمانيون","آزتک‌ها":"الأزتيك","مایاها":"المايا","اینکاها":"الإنكا","غرب وحشی":"الغرب الأمريكي","جنگ جهانی اول":"الحرب العالمية الأولى","جنگ جهانی دوم":"الحرب العالمية الثانية","روم":"روما","یونان و مدیترانه":"اليونان والمتوسط","مصر و خاور نزدیک":"مصر والشرق الأدنى","آسیا":"آسيا","اروپا":"أوروبا","قارهٔ آمریکا":"الأمريكتان","جنگ‌های بزرگ":"الحروب الكبرى","پرنده‌مرد پولادین":"الرجل الطائر الفولاذي","سپردار بیدار":"حامل الدرع اليقظ","تندرو برق‌پا":"العدّاء سريع البرق","غول سنگی خشمگین":"عملاق الحجر الغاضب","ساحر ستارگان":"ساحر النجوم","رعدافکن آسمان":"قاذف رعد السماء","شبگرد سایه":"جوّال الليل الظلّي","شمشیرزن طوفان":"سيّاف العاصفة","نینجای باد":"نينجا الريح","بانوی آذرخش":"سيدة البرق","جنگجوی ققنوس":"محارب العنقاء","ربات پیشگام":"الروبوت الرائد","شکارچی اژدها":"صائد التنانين","کماندار ماه":"رامي القمر","تکاور خاموش":"المغوار الصامت","نگهبان یخ":"حارس الجليد","شعله‌ران":"فارس اللهب","بانوی زمرد":"سيدة الزمرد","پهلوان ایرانی":"البطل الإيراني","سرباز آینده":"جندي المستقبل","خلبان ستاره‌ای":"طيار النجوم","جادوگر شب":"ساحر الليل","غول‌کش":"قاتل العمالقة","ابرقهرمان خورشید":"بطل الشمس الخارق","دختر دریا":"فتاة البحر","کاوه":"كاوه","آرش":"آرش","بهرام":"بهرام","سیاوش":"سياوش","ایرج":"إيرج","بیژن":"بيجن","گیو":"جيو","توس":"طوس","فریدون":"فريدون","زال":"زال","رستم":"رستم","سهراب":"سهراب","اسفندیار":"إسفنديار","منوچهر":"منوشهر","کیخسرو":"كيخسرو","آذر":"آذر","مهتاب":"مهتاب","شیرین":"شيرين","گلنار":"غولنار","مهسا":"مهسا","پرنیان":"بارنيان","آیدا":"عايدة","رخشان":"رخشان","ستاره":"ستاره","نسیم":"نسيم","تهمینه":"تهمينة","ارتقا ⭐":"ترقية ⭐","مساوی!":"تعادل!","داخل تانک":"داخل الدبابة","بزن بریم!":"هيا بنا!","تانک بازیکن":"دبابة اللاعب","بازیکن":"اللاعب","برنده شد!":"يفوز!","پدافند هوایی":"دفاع جوي","توپ آتشین":"مدفع ناري","توپ یخچالی":"مدفع جليدي","توپ مذاب":"مدفع منصهر","توپ رعدآسا":"مدفع رعدي","توپ خورشیدی":"مدفع شمسي","توپ ماه‌گون":"مدفع قمري","توپ سایه‌ای":"مدفع ظلّي","توپ اژدهایی":"مدفع تنيني","توپ ققنوس":"مدفع العنقاء","توپ سیمرغی":"مدفع سيمرغي","توپ رستمی":"مدفع رستمي","توپ آرشی":"مدفع آرشي","توپ البرزی":"مدفع ألبرزي","توپ دماوندی":"مدفع دماوندي","توپ شاهینی":"مدفع صقري","توپ طوفانی":"مدفع عاصف","توپ الماسی":"مدفع ألماسي","توپ زمردی":"مدفع زمردي","توپ یاقوتی":"مدفع ياقوتي","تیربار آتشین":"رشاش ناري","تیربار یخچالی":"رشاش جليدي","تیربار مذاب":"رشاش منصهر","تیربار رعدآسا":"رشاش رعدي","تیربار خورشیدی":"رشاش شمسي","تیربار ماه‌گون":"رشاش قمري","تیربار سایه‌ای":"رشاش ظلّي","تیربار اژدهایی":"رشاش تنيني","تیربار ققنوس":"رشاش العنقاء","تیربار سیمرغی":"رشاش سيمرغي","تیربار رستمی":"رشاش رستمي","تیربار آرشی":"رشاش آرشي","تیربار البرزی":"رشاش ألبرزي","تیربار دماوندی":"رشاش دماوندي","تیربار شاهینی":"رشاش صقري","تیربار طوفانی":"رشاش عاصف","تیربار الماسی":"رشاش ألماسي","تیربار زمردی":"رشاش زمردي","تیربار یاقوتی":"رشاش ياقوتي","لیزر آتشین":"ليزر ناري","لیزر یخچالی":"ليزر جليدي","لیزر مذاب":"ليزر منصهر","لیزر رعدآسا":"ليزر رعدي","لیزر خورشیدی":"ليزر شمسي","لیزر ماه‌گون":"ليزر قمري","لیزر سایه‌ای":"ليزر ظلّي","لیزر اژدهایی":"ليزر تنيني","لیزر ققنوس":"ليزر العنقاء","لیزر سیمرغی":"ليزر سيمرغي","لیزر رستمی":"ليزر رستمي","لیزر آرشی":"ليزر آرشي","لیزر البرزی":"ليزر ألبرزي","لیزر دماوندی":"ليزر دماوندي","لیزر شاهینی":"ليزر صقري","لیزر طوفانی":"ليزر عاصف","لیزر الماسی":"ليزر ألماسي","لیزر زمردی":"ليزر زمردي","لیزر یاقوتی":"ليزر ياقوتي","پلاسما آتشین":"بلازما ناري","پلاسما یخچالی":"بلازما جليدي","پلاسما مذاب":"بلازما منصهر","پلاسما رعدآسا":"بلازما رعدي","پلاسما خورشیدی":"بلازما شمسي","پلاسما ماه‌گون":"بلازما قمري","پلاسما سایه‌ای":"بلازما ظلّي","پلاسما اژدهایی":"بلازما تنيني","پلاسما ققنوس":"بلازما العنقاء","پلاسما سیمرغی":"بلازما سيمرغي","پلاسما رستمی":"بلازما رستمي","پلاسما آرشی":"بلازما آرشي","پلاسما البرزی":"بلازما ألبرزي","پلاسما دماوندی":"بلازما دماوندي","پلاسما شاهینی":"بلازما صقري","پلاسما طوفانی":"بلازما عاصف","پلاسما الماسی":"بلازما ألماسي","پلاسما زمردی":"بلازما زمردي","پلاسما یاقوتی":"بلازما ياقوتي","موشک آتشین":"صاروخ ناري","موشک یخچالی":"صاروخ جليدي","موشک مذاب":"صاروخ منصهر","موشک رعدآسا":"صاروخ رعدي","موشک خورشیدی":"صاروخ شمسي","موشک ماه‌گون":"صاروخ قمري","موشک سایه‌ای":"صاروخ ظلّي","موشک اژدهایی":"صاروخ تنيني","موشک ققنوس":"صاروخ العنقاء","موشک سیمرغی":"صاروخ سيمرغي","موشک رستمی":"صاروخ رستمي","موشک آرشی":"صاروخ آرشي","موشک البرزی":"صاروخ ألبرزي","موشک دماوندی":"صاروخ دماوندي","موشک شاهینی":"صاروخ صقري","موشک طوفانی":"صاروخ عاصف","موشک الماسی":"صاروخ ألماسي","موشک زمردی":"صاروخ زمردي","موشک یاقوتی":"صاروخ ياقوتي","ریل‌گان آتشین":"مدفع السكة ناري","ریل‌گان یخچالی":"مدفع السكة جليدي","ریل‌گان مذاب":"مدفع السكة منصهر","ریل‌گان رعدآسا":"مدفع السكة رعدي","ریل‌گان خورشیدی":"مدفع السكة شمسي","ریل‌گان ماه‌گون":"مدفع السكة قمري","ریل‌گان سایه‌ای":"مدفع السكة ظلّي","ریل‌گان اژدهایی":"مدفع السكة تنيني","ریل‌گان ققنوس":"مدفع السكة العنقاء","ریل‌گان سیمرغی":"مدفع السكة سيمرغي","ریل‌گان رستمی":"مدفع السكة رستمي","ریل‌گان آرشی":"مدفع السكة آرشي","ریل‌گان البرزی":"مدفع السكة ألبرزي","ریل‌گان دماوندی":"مدفع السكة دماوندي","ریل‌گان شاهینی":"مدفع السكة صقري","ریل‌گان طوفانی":"مدفع السكة عاصف","ریل‌گان الماسی":"مدفع السكة ألماسي","ریل‌گان زمردی":"مدفع السكة زمردي","ریل‌گان یاقوتی":"مدفع السكة ياقوتي","شعله‌افکن آتشین":"قاذف لهب ناري","شعله‌افکن یخچالی":"قاذف لهب جليدي","شعله‌افکن مذاب":"قاذف لهب منصهر","شعله‌افکن رعدآسا":"قاذف لهب رعدي","شعله‌افکن خورشیدی":"قاذف لهب شمسي","شعله‌افکن ماه‌گون":"قاذف لهب قمري","شعله‌افکن سایه‌ای":"قاذف لهب ظلّي","شعله‌افکن اژدهایی":"قاذف لهب تنيني","شعله‌افکن ققنوس":"قاذف لهب العنقاء","شعله‌افکن سیمرغی":"قاذف لهب سيمرغي","شعله‌افکن رستمی":"قاذف لهب رستمي","شعله‌افکن آرشی":"قاذف لهب آرشي","شعله‌افکن البرزی":"قاذف لهب ألبرزي","شعله‌افکن دماوندی":"قاذف لهب دماوندي","شعله‌افکن شاهینی":"قاذف لهب صقري","شعله‌افکن طوفانی":"قاذف لهب عاصف","شعله‌افکن الماسی":"قاذف لهب ألماسي","شعله‌افکن زمردی":"قاذف لهب زمردي","شعله‌افکن یاقوتی":"قاذف لهب ياقوتي","یخ‌افکن آتشین":"قاذف جليد ناري","یخ‌افکن یخچالی":"قاذف جليد جليدي","یخ‌افکن مذاب":"قاذف جليد منصهر","یخ‌افکن رعدآسا":"قاذف جليد رعدي","یخ‌افکن خورشیدی":"قاذف جليد شمسي","یخ‌افکن ماه‌گون":"قاذف جليد قمري","یخ‌افکن سایه‌ای":"قاذف جليد ظلّي","یخ‌افکن اژدهایی":"قاذف جليد تنيني","یخ‌افکن ققنوس":"قاذف جليد العنقاء","یخ‌افکن سیمرغی":"قاذف جليد سيمرغي","یخ‌افکن رستمی":"قاذف جليد رستمي","یخ‌افکن آرشی":"قاذف جليد آرشي","یخ‌افکن البرزی":"قاذف جليد ألبرزي","یخ‌افکن دماوندی":"قاذف جليد دماوندي","یخ‌افکن شاهینی":"قاذف جليد صقري","یخ‌افکن طوفانی":"قاذف جليد عاصف","یخ‌افکن الماسی":"قاذف جليد ألماسي","یخ‌افکن زمردی":"قاذف جليد زمردي","یخ‌افکن یاقوتی":"قاذف جليد ياقوتي","رعدافکن آتشین":"قاذف الرعد ناري","رعدافکن یخچالی":"قاذف الرعد جليدي","رعدافکن مذاب":"قاذف الرعد منصهر","رعدافکن رعدآسا":"قاذف الرعد رعدي","رعدافکن خورشیدی":"قاذف الرعد شمسي","رعدافکن ماه‌گون":"قاذف الرعد قمري","رعدافکن سایه‌ای":"قاذف الرعد ظلّي","رعدافکن اژدهایی":"قاذف الرعد تنيني","رعدافکن ققنوس":"قاذف الرعد العنقاء","رعدافکن سیمرغی":"قاذف الرعد سيمرغي","رعدافکن رستمی":"قاذف الرعد رستمي","رعدافکن آرشی":"قاذف الرعد آرشي","رعدافکن البرزی":"قاذف الرعد ألبرزي","رعدافکن دماوندی":"قاذف الرعد دماوندي","رعدافکن شاهینی":"قاذف الرعد صقري","رعدافکن طوفانی":"قاذف الرعد عاصف","رعدافکن الماسی":"قاذف الرعد ألماسي","رعدافکن زمردی":"قاذف الرعد زمردي","رعدافکن یاقوتی":"قاذف الرعد ياقوتي","عصای آتشین":"عصا ناري","عصای یخچالی":"عصا جليدي","عصای مذاب":"عصا منصهر","عصای رعدآسا":"عصا رعدي","عصای خورشیدی":"عصا شمسي","عصای ماه‌گون":"عصا قمري","عصای سایه‌ای":"عصا ظلّي","عصای اژدهایی":"عصا تنيني","عصای ققنوس":"عصا العنقاء","عصای سیمرغی":"عصا سيمرغي","عصای رستمی":"عصا رستمي","عصای آرشی":"عصا آرشي","عصای البرزی":"عصا ألبرزي","عصای دماوندی":"عصا دماوندي","عصای شاهینی":"عصا صقري","عصای طوفانی":"عصا عاصف","عصای الماسی":"عصا ألماسي","عصای زمردی":"عصا زمردي","عصای یاقوتی":"عصا ياقوتي","بمب انفجاری شهاب":"قنبلة متفجرة النيزك","بمب انفجاری صاعقه":"قنبلة متفجرة الصاعقة","بمب انفجاری هیولا":"قنبلة متفجرة الوحش","بمب انفجاری غول":"قنبلة متفجرة العملاق","بمب انفجاری آخرالزمان":"قنبلة متفجرة نهاية العالم","بمب خوشه‌ای شهاب":"قنبلة عنقودية النيزك","بمب خوشه‌ای صاعقه":"قنبلة عنقودية الصاعقة","بمب خوشه‌ای هیولا":"قنبلة عنقودية الوحش","بمب خوشه‌ای غول":"قنبلة عنقودية العملاق","بمب خوشه‌ای آخرالزمان":"قنبلة عنقودية نهاية العالم","بمب ناپالم شهاب":"قنبلة نابالم النيزك","بمب ناپالم صاعقه":"قنبلة نابالم الصاعقة","بمب ناپالم هیولا":"قنبلة نابالم الوحش","بمب ناپالم غول":"قنبلة نابالم العملاق","بمب ناپالم آخرالزمان":"قنبلة نابالم نهاية العالم","بمب اتمی شهاب":"قنبلة ذرية النيزك","بمب اتمی صاعقه":"قنبلة ذرية الصاعقة","بمب اتمی هیولا":"قنبلة ذرية الوحش","بمب اتمی غول":"قنبلة ذرية العملاق","بمب اتمی آخرالزمان":"قنبلة ذرية نهاية العالم","بمب الکترومغناطیسی شهاب":"قنبلة كهرومغناطيسية النيزك","بمب الکترومغناطیسی صاعقه":"قنبلة كهرومغناطيسية الصاعقة","بمب الکترومغناطیسی هیولا":"قنبلة كهرومغناطيسية الوحش","بمب الکترومغناطیسی غول":"قنبلة كهرومغناطيسية العملاق","بمب الکترومغناطیسی آخرالزمان":"قنبلة كهرومغناطيسية نهاية العالم","بمب یخ‌زا شهاب":"قنبلة مجمّدة النيزك","بمب یخ‌زا صاعقه":"قنبلة مجمّدة الصاعقة","بمب یخ‌زا هیولا":"قنبلة مجمّدة الوحش","بمب یخ‌زا غول":"قنبلة مجمّدة العملاق","بمب یخ‌زا آخرالزمان":"قنبلة مجمّدة نهاية العالم","بمب گرانشی شهاب":"قنبلة جاذبية النيزك","بمب گرانشی صاعقه":"قنبلة جاذبية الصاعقة","بمب گرانشی هیولا":"قنبلة جاذبية الوحش","بمب گرانشی غول":"قنبلة جاذبية العملاق","بمب گرانشی آخرالزمان":"قنبلة جاذبية نهاية العالم","بمب رعد زنجیره‌ای شهاب":"قنبلة البرق المتسلسل النيزك","بمب رعد زنجیره‌ای صاعقه":"قنبلة البرق المتسلسل الصاعقة","بمب رعد زنجیره‌ای هیولا":"قنبلة البرق المتسلسل الوحش","بمب رعد زنجیره‌ای غول":"قنبلة البرق المتسلسل العملاق","بمب رعد زنجیره‌ای آخرالزمان":"قنبلة البرق المتسلسل نهاية العالم","بمب پرتو مداری شهاب":"قنبلة الشعاع المداري النيزك","بمب پرتو مداری صاعقه":"قنبلة الشعاع المداري الصاعقة","بمب پرتو مداری هیولا":"قنبلة الشعاع المداري الوحش","بمب پرتو مداری غول":"قنبلة الشعاع المداري العملاق","بمب پرتو مداری آخرالزمان":"قنبلة الشعاع المداري نهاية العالم","بمب پلاسمایی شهاب":"قنبلة بلازمية النيزك","بمب پلاسمایی صاعقه":"قنبلة بلازمية الصاعقة","بمب پلاسمایی هیولا":"قنبلة بلازمية الوحش","بمب پلاسمایی غول":"قنبلة بلازمية العملاق","بمب پلاسمایی آخرالزمان":"قنبلة بلازمية نهاية العالم"}};
+let _re=null,_map=null,_obs=null,_lang="fa";
+const PR=/[\u0600-\u06FF]/,LET="\\u0620-\\u064A\\u066E-\\u06D3\\u06FA-\\u06FF";
+const i18Nz=x=>x.replace(/[\u200c\u0654]/g,"").replace(/\u064a/g,"\u06cc").replace(/\u0643/g,"\u06a9").replace(/\u06c0/g,"\u0647");
+const DIG={en:"0123456789",ar:"٠١٢٣٤٥٦٧٨٩"};
+function i18nBuild(l){_map={};const src=DICT[l];Object.keys(src).forEach(k=>_map[i18Nz(k)]=src[k]);const ks=Object.keys(_map).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));_re=new RegExp("(?<!["+LET+"])(?:"+ks.join("|")+")(?!["+LET+"])","g")}
+function trText(x,l){let n="",idx=[];for(let i=0;i<x.length;i++){const c=x[i];if(c=="\u200c"||c=="\u0654")continue;n+=c=="\u064a"?"\u06cc":c=="\u0643"?"\u06a9":c=="\u06c0"?"\u0647":c;idx.push(i)}let out="",last=0,m;_re.lastIndex=0;while(m=_re.exec(n)){const st=idx[m.index],e=m.index+m[0].length,eo=e<idx.length?idx[e]:x.length;out+=x.slice(last,st)+_map[m[0]];last=eo}out+=x.slice(last);let t=out.replace(/[۰-۹]/g,c=>DIG[l][c.charCodeAt(0)-0x6F0]);if(l=="en")t=t.replace(/٬/g,",").replace(/٫/g,".").replace(/٪/g,"%").replace(/،/g,",");return t}
+const I8=x=>_lang=="fa"?x:trText(x,_lang);
+function i18nSet(n,l){let base=(n.__o!==undefined&&n.data===n.__t)?n.__o:n.data;if(n.__o===undefined&&!PR.test(base))return;const out=l=="fa"?base:trText(base,l);n.__o=base;n.__t=out;if(n.data!==out)n.data=out}
+function i18nWalk(root,l){if(root.nodeType==3){i18nSet(root,l);return}const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())i18nSet(n,l)}
+function i18nApply(l){_lang=l;if(_obs){_obs.disconnect();_obs=null}if(l!="fa")i18nBuild(l);i18nWalk(document.body,l);if(l!="fa"){_obs=new MutationObserver(ms=>{for(const m of ms){if(m.type=="characterData"){if(m.target.data!==m.target.__t)i18nSet(m.target,_lang)}else m.addedNodes.forEach(n=>{if(n.nodeType==3||n.nodeType==1)i18nWalk(n,_lang)})}});_obs.observe(document.body,{childList:true,characterData:true,subtree:true})}}
+function setLang(){const l=S.set.lang||"fa";const h=document.documentElement;h.lang=l;h.dir=l=="en"?"ltr":"rtl";i18nApply(l);try{hud();buildMap();updUsr();if(!$("shopv").hidden)shop(true)}catch(e){}fit()}
+addEventListener("orientationchange",()=>setTimeout(fit,250));
+updUsr();setLang();claim();
+if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
+{const q=new URLSearchParams(location.search);if(q.get("pay")){try{history.replaceState(null,"",location.pathname)}catch(e){}claim().then(()=>toast(q.get("pay")=="ok"?"پرداخت انجام شد.":"پرداخت انجام نشد."))}}
+
+</script>
+</body>
+</html>
